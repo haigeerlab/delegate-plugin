@@ -13,7 +13,10 @@
 ## `--continue`：done 之后接着派下一个任务
 
 ```bash
-/bin/bash "${CLAUDE_PLUGIN_ROOT}/scripts/delegate-exec.sh" run --continue <runId> [--write] [--strict] -- "<下一个任务>"
+DELEGATE_ROOT="${PLUGIN_ROOT:-}"
+[ -f "${DELEGATE_ROOT}/scripts/delegate-exec.sh" ] || DELEGATE_ROOT="${CLAUDE_PLUGIN_ROOT:-}"
+[ -f "${DELEGATE_ROOT}/scripts/delegate-exec.sh" ] || DELEGATE_ROOT="${HOME}/.gemini/config/plugins/delegate"
+/bin/bash "${DELEGATE_ROOT}/scripts/delegate-exec.sh" run --continue <runId> [--write] [--strict] -- "<下一个任务>"
 ```
 
 - 只接受 `--resumable` 起头的链上、状态为 `done` 的 runId；`needs-input`、`timeout` 仍用 `--resume`，`unmarked` 和失败的运行不能接。

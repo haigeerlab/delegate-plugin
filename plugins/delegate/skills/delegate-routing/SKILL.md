@@ -46,4 +46,4 @@ Claude 仅走 Mac 本机 CLI、原有认证和 srt/Node 依赖；条件不足报
 
 纯 paths/module 默认读取 HEAD，未提交内容只有显式 changes 才纳入；untracked 须明确 include-untracked。固定提交 diff 使用 base/head；工作区 diff 使用 changes，不能混用。review --dry-run 仅无模型预览，不检查后端可用性、不产生审查结论。高级 context 与快捷范围参数互斥。源旧 `/delegate:delegate` 已改为 run/review，不更新安装缓存。
 
-帮助见 `/delegate:help`，按后端体检见 `/delegate:doctor`。任务须在业务 Git 工作区执行。只读沙箱可能限制会写文件的测试；需要写入时另由用户明确授权。确认是行为指令，不是不可绕过的技术锁；同一范围已有授权时不重复索取。
+帮助见 `/delegate:help`（AGY 宿主对应 `delegate-help` skill），按后端体检见 `/delegate:doctor`（AGY 宿主对应 `delegate-doctor` skill）；AGY 宿主下审查与执行分别对应 `delegate-review` 与 `delegate-run` skills。第一版仅支持 AGY 作为调用宿主，不新增 `--backend agy`。任务须在业务 Git 工作区执行。只读沙箱可能限制会写文件的测试；需要写入时另由用户明确授权。确认是行为指令，不是不可绕过的技术锁；同一范围已有授权时不重复索取。

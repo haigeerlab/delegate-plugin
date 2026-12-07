@@ -72,7 +72,7 @@ These are command/skill instructions, not an unbypassable wrapper authorization 
 
 hooks.json no longer registers UserPromptSubmit. SessionStart still silently refreshes Codex readiness. prompt.sh and route.sh remain compatibility entries that exit 0 with no probing or injection, including old registrations referencing new source. No keyword classifier, guessed host, session deduplication state or new setting is needed. Readiness and delegation decisions are separate.
 
-`skills/delegate-routing/SKILL.md` supplies six routing categories and post-execution rules. `/delegate:review` performs read-only reviews through either backend, `/delegate:run` performs existing Codex tasks, `/delegate:doctor` checks the selected backend, and `/delegate:help` reads model-free local help. Hosts that support it may expose the skill itself as `/delegate:delegate-routing`.
+`skills/delegate-routing/SKILL.md` supplies six routing categories and post-execution rules. `/delegate:review` performs read-only reviews through either backend, `/delegate:run` performs existing Codex tasks, `/delegate:doctor` checks the selected backend, and `/delegate:help` reads model-free local help. Hosts that support it may expose the skill itself as `/delegate:delegate-routing`. Under the AGY host there is no `commands/` mechanism, so `skills/delegate-{review,run,doctor,help}/SKILL.md` provide those entries and resolve scripts via `PLUGIN_ROOT` (falling back to `CLAUDE_PLUGIN_ROOT` or `~/.gemini/config/plugins/delegate`); v1 supports AGY strictly as a caller host and adds no `--backend agy`.
 
 ## Routing and verification
 
