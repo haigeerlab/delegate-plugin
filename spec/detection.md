@@ -87,7 +87,8 @@ identity 包含：实际 CLI 路径、有效 Codex home、插件根目录、插�
 
 ## 入口与输出
 
-- `--session-start`：强制探测写缓存，静默。
+- `--session-start`：强制探测写缓存，静默（Claude/Codex 保持零输出）。
+- `--agy-session-start`：AGY 原生根 `hooks.json` 的 `SessionStart` 入口；同样强制探测写缓存并保持不注入上下文，stdout 输出合法 AGY JSON `{}`（含 Python 缺失或内部异常降级）。
 - `--warm`：命中缓存则复用，否则探测；静默。
 - `--print`：强制探测，输出可用或安全的不可用原因；用于 doctor。即使缓存不可写，仍可报告当前直接探测结果。
 - 默认（不带参数直接运行 `detect.py`）：缓存可用时输出合法 UserPromptSubmit JSON，说明仅本地基础条件；不可用或内部异常零输出、退出 0。这是脚本保留的行为，v0.5.0 的宿主已不调用该模式，见下一条。

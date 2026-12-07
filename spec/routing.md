@@ -72,7 +72,7 @@ Shell 产品套使用 `stub-codex` 和临时夹具；Python 回归使用标准�
 
 hooks.json不再注册UserPromptSubmit；SessionStart继续静默刷新Codex基础缓存。prompt.sh与route.sh保留为无探测、无注入、退出0的兼容入口，防止旧注册引用新源码时恢复每轮提醒。无需关键词分类、宿主猜测、session去重状态或新配置；基础事实与委托决策分开。
 
-`skills/delegate-routing/SKILL.md` 提供六类分流与返回后的纪律。`/delegate:review` 执行两个后端的只读审查，`/delegate:run` 执行既有 Codex 任务，`/delegate:doctor` 按后端体检，`/delegate:help` 读取无模型本地帮助；宿主支持时 skill 自身可见为 `/delegate:delegate-routing`。
+`skills/delegate-routing/SKILL.md` 提供六类分流与返回后的纪律。`/delegate:review` 执行两个后端的只读审查，`/delegate:run` 执行既有 Codex 任务，`/delegate:doctor` 按后端体检，`/delegate:help` 读取无模型本地帮助；宿主支持时 skill 自身可见为 `/delegate:delegate-routing`。AGY 宿主下没有 `commands/`，由 `skills/delegate-{review,run,doctor,help}/SKILL.md` 承接对应入口，命令优先通过 `PLUGIN_ROOT`（回退 `CLAUDE_PLUGIN_ROOT` 或 `~/.gemini/config/plugins/delegate`）定位脚本；第一版仅支持 AGY 作为调用宿主，不新增 `--backend agy`。
 
 ## 分流与验收
 

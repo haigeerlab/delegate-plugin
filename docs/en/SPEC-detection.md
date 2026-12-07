@@ -87,7 +87,8 @@ Write a temporary file in the same directory with mode 0600, then use `os.replac
 
 ## Entry points and output
 
-- `--session-start`: force probing and write cache, silently.
+- `--session-start`: force probing and write cache, silently (zero stdout for Claude/Codex).
+- `--agy-session-start`: entry for AGY native root `hooks.json` `SessionStart`; forces probing and writes cache without injecting context, outputting valid AGY JSON `{}` on stdout (including fallback when Python is missing or an internal error occurs).
 - `--warm`: reuse valid cache or probe, silently.
 - `--print`: force probing and print readiness or a safe reason; used by doctor. Direct probe results may still be reported if the cache is unwritable.
 - Default (running `detect.py` with no option): if cache is available, emit valid UserPromptSubmit JSON identifying only local readiness. Unavailability or internal failure produces no output and exits 0. The script keeps this behavior, but v0.5.0 hosts no longer invoke this mode; see the next item.

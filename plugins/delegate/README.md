@@ -26,7 +26,7 @@ claude plugin install delegate@delegate-marketplace
 | `/delegate:doctor [--backend codex\|claude-code]` | 检查所选后端的本地条件 | 否 |
 | `/delegate:help` | 显示参数、退出码与迁移说明 | 否 |
 
-Codex 中对应的 skill 为 `source-command-review`、`source-command-run`、`source-command-doctor`、`source-command-help`。旧 `/delegate:delegate` 已在 v0.5.0 移除，通用任务改用 run，结构化审查改用 review。
+Codex 中对应的 skill 为 `source-command-review`、`source-command-run`、`source-command-doctor`、`source-command-help`。Antigravity（AGY）第一版仅作为调用宿主，通过 `skills/` 下的 `delegate-review`、`delegate-run`、`delegate-doctor`、`delegate-help` 与 `delegate-routing` 提供对应入口（不新增 `--backend agy`）。旧 `/delegate:delegate` 已在 v0.5.0 移除，通用任务改用 run，结构化审查改用 review。
 
 ## 依赖
 
@@ -39,13 +39,15 @@ Codex 中对应的 skill 为 `source-command-review`、`source-command-run`、`s
 ## 目录
 
 ```text
-.claude-plugin/plugin.json   插件清单
-interface.json               对外接口版本与能力声明
-commands/                    review、run、doctor、help 会话入口
-skills/delegate-routing/     显式委托请求的分流判据
-hooks/                       SessionStart 基础探测、缓存与 doctor 入口
-scripts/                     后端调用（Codex / Claude Code）与进程管理
-tests/                       离线桩测试与回归
+.claude-plugin/plugin.json       Claude Code 插件清单
+.antigravity-plugin/plugin.json  Antigravity（AGY）原生插件清单
+interface.json                   对外接口版本与能力声明
+hooks.json                       AGY 原生插件根 SessionStart 生命周期钩子
+commands/                        Claude / Codex 会话入口（review、run、doctor、help）
+skills/                          delegate-routing 及 AGY 可用的 delegate-{doctor,review,run,help}
+hooks/                           SessionStart 基础探测、缓存与 doctor 入口（含 Claude hooks/hooks.json）
+scripts/                         后端调用（Codex / Claude Code）与进程管理
+tests/                           离线桩测试与回归
 ```
 
 ## 可续跑委托
