@@ -1,5 +1,5 @@
 # Checks every pushed release tag (plugin standard v1.5, B5), from autopilot-hub examples/caller-release-tag.yml
-# at hub baseline b34560f. A tag that is already pushed cannot be stopped; a failure here means: delete the remote
+# at hub baseline 9d4987b. A tag that is already pushed cannot be stopped; a failure here means: delete the remote
 # tag and tag again (annotated, named v<version>, on a commit that is on the default branch). Changing this file is T4.
 name: release-tag
 
@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: haigeerlab/autopilot-hub
-          ref: b34560f8d398cd946f2fc3f0cd7526d336f59a01
+          ref: 9d4987b5a9d8a8d84d81ef2b89685633bc7f7d74
           path: .hub
           persist-credentials: false
       - name: Tag name, annotated, on the default branch (B5)
