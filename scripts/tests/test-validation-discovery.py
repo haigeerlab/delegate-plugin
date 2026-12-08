@@ -42,6 +42,7 @@ class DiscoveryTests(unittest.TestCase):
         (root / 'scripts/tests/test-release-prepare.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-run-suites.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-local-paths.py').write_text('# fixture suite\n')
+        (root / 'scripts/tests/test-autopilot-release.py').write_text('# fixture suite\n')
         (root / 'scripts/check-shared-sections.py').write_text('# fixture check\n')
         return root
 
