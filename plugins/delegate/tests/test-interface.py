@@ -77,7 +77,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIs(self.interface['review']['readOnly'], True)
 
     def test_resume_is_an_additive_minor_version(self):
-        self.assertEqual(self.interface['interface'], '1.8')
+        self.assertEqual(self.interface['interface'], '1.9')
         # spec-guard reads these two fields; they must never change within major version 1.
         self.assertEqual(self.interface['review']['command'], '/delegate:review')
         self.assertEqual(self.interface['doctor']['command'], '/delegate:doctor')
@@ -135,8 +135,8 @@ class InterfaceTests(unittest.TestCase):
         # spec/review-severity.md / spec/review-recheck.md "接口 1.5" and spec/review-snapshot-recheck.md
         # "接口 1.6", spec/default-model.md E9 "接口 1.8"; nothing removed.
         expected = {
-            'interface': '1.8',
-            'review': {'command': '/delegate:review', 'backends': ['codex', 'claude-code'], 'readOnly': True,
+            'interface': '1.9',
+            'review': {'command': '/delegate:review', 'backends': ['codex', 'claude-code', 'agy'], 'readOnly': True,
                        'report': {'schemaVersion': 1,
                                   'fingerprint': {'field': 'scope.fingerprint', 'algorithm': 'blob-pairs-v1',
                                                   'baselineModes': ['commits']},
@@ -150,19 +150,19 @@ class InterfaceTests(unittest.TestCase):
                                                'downgraded': ['no_code_evidence', 'second_round']}},
                        # spec/reviewer-selection.md
                        'reviewer': {'option': '--backend auto', 'authorOption': '--author-host', 'field': 'reviewer',
-                                    'vendors': {'codex': 'openai', 'claude-code': 'anthropic'},
+                                    'vendors': {'codex': 'openai', 'claude-code': 'anthropic', 'agy': 'google'},
                                     'selections': ['cross_vendor', 'same_vendor_fallback', 'explicit', 'none'],
                                     'unreviewed': 'no_reviewer_available'}},
             'run': {
-                'command': '/delegate:run', 'backends': ['codex'], 'write': 'explicit',
-                'resume': {'optIn': '--resumable', 'option': '--resume', 'backends': ['codex'],
+                'command': '/delegate:run', 'backends': ['codex', 'agy'], 'write': 'explicit',
+                'resume': {'optIn': '--resumable', 'option': '--resume', 'backends': ['codex', 'agy'],
                            'statuses': ['done', 'needs-input', 'timeout']},
                 'timeout': {'status': 'timeout', 'exitCode': 124},
                 'result': {'schemaVersion': 1, 'line': 'delegate: result=<path>', 'strict': '--strict',
                            'statuses': ['done', 'needs-input', 'timeout', 'unmarked', 'failed', 'interrupted',
                                         'unreaped', 'empty']},
                 'usage': {'in': 'result.usage', 'cumulative': 'session', 'perRun': 'run'},
-                'continue': {'option': '--continue', 'backends': ['codex'], 'accepts': ['done'], 'chain': '--resumable',
+                'continue': {'option': '--continue', 'backends': ['codex', 'agy'], 'accepts': ['done'], 'chain': '--resumable',
                              'stateRetentionDays': 14},
                 'longRun': {'option': '--timeout', 'minSeconds': 541, 'maxSeconds': 7200, 'defaultSeconds': 540,
                             'background': 'caller'},

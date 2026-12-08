@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two explicit executors; capabilities are not model or authentication claims."""
+"""Three explicit executors; capabilities are not model or authentication claims."""
 
 BACKENDS = {
     'codex': {'review': True, 'run': True, 'write': True, 'resume': True,
@@ -10,6 +10,10 @@ BACKENDS = {
                     'result': False, 'continue': False, 'longRun': False, 'check': False, 'writeAuthorization': False,
                     'rules': False,
                     'options': ('--model', '--max-turns', '--max-budget-usd')},
+    'agy': {'review': True, 'run': True, 'write': True, 'resume': True,
+            'result': True, 'continue': True, 'longRun': True, 'check': True, 'writeAuthorization': True,
+            'rules': True,
+            'options': ('--model', '--effort')},
 }
 
 

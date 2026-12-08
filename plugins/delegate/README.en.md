@@ -4,7 +4,7 @@
 
 This directory is the delegate plugin itself and is what the installation cache contains. See the repository [README](https://github.com/haigeerlab/delegate-plugin/blob/main/README.en.md) for complete installation, option, verification, and troubleshooting guidance.
 
-delegate sends scoped read-only reviews to Codex or Claude Code and sends general tasks with a settled plan to Codex. Choose the backend explicitly with `--backend`; Codex is the default. The plugin runs only on an explicit user request or confirmation and never delegates automatically.
+delegate sends scoped read-only reviews to Codex, Claude Code, or Antigravity (AGY) and sends general tasks with a settled plan to Codex or AGY. Choose the backend explicitly with `--backend`; Codex is the default. The plugin runs only on an explicit user request or confirmation and never delegates automatically.
 
 ## Installation
 
@@ -21,17 +21,18 @@ After installing, open a new session or run `/reload-plugins`. To update, run `c
 
 | Command | Purpose | Calls a backend model |
 |---|---|---|
-| `/delegate:review` | Read-only review of the scope given by `--paths`, `--base`, `--changes`, or `--context`, on the codex or claude-code backend | Yes, except with `--dry-run` |
-| `/delegate:run` | Sends a confirmed task to Codex; read-only by default, writes files only with `--write` after explicit user authorization | Yes |
-| `/delegate:doctor [--backend codex\|claude-code]` | Checks local prerequisites for the chosen backend | No |
+| `/delegate:review` | Read-only review of the scope given by `--paths`, `--base`, `--changes`, or `--context`, on `codex`, `claude-code`, `agy`, or `auto` | Yes, except with `--dry-run` |
+| `/delegate:run` | Sends a confirmed task to Codex or AGY (`--backend codex\|agy`); read-only by default, writes files only with `--write` after explicit user authorization | Yes |
+| `/delegate:doctor [--backend codex\|claude-code\|agy]` | Checks local prerequisites for the chosen backend | No |
 | `/delegate:help` | Shows options, exit statuses, and migration notes | No |
 
-In Codex the corresponding skills are `source-command-review`, `source-command-run`, `source-command-doctor`, and `source-command-help`. Antigravity (AGY) v1 acts strictly as a caller host using the skills `delegate-review`, `delegate-run`, `delegate-doctor`, `delegate-help`, and `delegate-routing` under `skills/` (no `--backend agy` is added). The old `/delegate:delegate` was removed in v0.5.0: use run for general tasks and review for structured reviews.
+In Codex the corresponding skills are `source-command-review`, `source-command-run`, `source-command-doctor`, and `source-command-help`. Antigravity (AGY) works both as a caller host (using `delegate-review`, `delegate-run`, `delegate-doctor`, `delegate-help`, and `delegate-routing` under `skills/`) and as a delegated backend (`--backend agy`) for mutual invocation among Claude Code, Codex, and AGY. The old `/delegate:delegate` was removed in v0.5.0: use run for general tasks and review for structured reviews.
 
 ## Requirements
 
 - All uses: a Git working tree, Python 3, and Bash (compatible with 3.2).
 - Codex backend: a working `codex` on PATH, signed in through ChatGPT.
+- Antigravity (AGY) backend: an installed `agy` CLI on PATH (or an absolute path via `DELEGATE_AGY_BIN`).
 - Claude Code review backend (optional): macOS, the official Claude Code ≥2.1.295 already signed in, Node.js ≥22.12.0, an installed srt 0.0.79 (npm package `@anthropic-ai/sandbox-runtime`; `srt --version` must print `0.0.79`), and an available user GUI launchd domain.
 
 The plugin installs no dependencies, signs in to nothing, and changes no global configuration: `--write` runs trust the current repository for that run only through `-c`, so Codex does not write a trust entry to `~/.codex/config.toml` (except when the check is uncertain, which is reported on stderr; see the [root README](../../README.en.md#output-and-verification)). Every run and Codex review uses `approval_policy="never"` instead of the local approval configuration: commands that leave the sandbox (such as `git commit` inside a worktree, or network access) are refused, and commits rely on prefix allow rules or the caller. Run `/delegate:doctor` before first use, and `/delegate:doctor --backend claude-code` before using the Claude backend.
@@ -46,7 +47,7 @@ hooks.json                       AGY native root SessionStart lifecycle hook
 commands/                        Claude / Codex session entries (review, run, doctor, help)
 skills/                          delegate-routing and AGY skills delegate-{doctor,review,run,help}
 hooks/                           SessionStart readiness checks, cache, doctor entry (includes Claude hooks/hooks.json)
-scripts/                         Backend invocation (Codex / Claude Code) and process management
+scripts/                         Backend invocation (Codex / Claude Code / AGY) and process management
 tests/                           Offline stub tests and regressions
 ```
 
@@ -96,7 +97,8 @@ To stop naming a model every time, write per-backend defaults in `~/.config/dele
   "schema": "delegate.config/v1",
   "defaults": {
     "codex": {"model": "gpt-6.2-sol", "effort": "high"},
-    "claude-code": {"model": "claude-opus-5-5"}
+    "claude-code": {"model": "claude-opus-5-5"},
+    "agy": {"model": "gemini-4-carbon-high", "effort": "high"}
   }
 }
 ```
@@ -124,7 +126,7 @@ For other plugins to integrate by version without reading this plugin's internal
 - **Re-review against the previous round (since interface 1.5)**: `review.recheck` is `{"option": "--previous-report", "field": "recheck", "statuses": ["resolved", "unresolved"]}`; the contract is in the [spec](../../docs/en/SPEC-review-recheck.md). Pass in the previous delegate report: each of its blocking findings goes into `recheck.items` marked resolved or unresolved, and this round's `findings` holds only new issues; the previous report must have a conclusion and the same scope.
 - **Rechecking snapshot reviews (since interface 1.6)**: `review.recheck.snapshot` is `true`; the contract is in the [spec](../../docs/en/SPEC-review-snapshot-recheck.md). Snapshot reviews such as Plan reviews (`--paths` without `--base`, baseline `from == to`) can also take `--previous-report` after rework: when both rounds are snapshots only `paths` and `mode` are compared, and the current commit must be the previous commit or a descendant (another branch, a missing commit or a tag object reports `previous_report_scope_mismatch`); one snapshot round with one range round reports the same code. For reference files passed with `--spec`/`--plan`, the prompt says they only serve to verify references and get no findings of their own. Reference files outside the review scope need no coverage report from the reviewer; leaving them unmentioned is not missing coverage (since 0.12.1).
 - **Technical design review (since interface 1.7)**: `review.profiles.design` is `{"option": "--profile design", "criteria": "design-v1", "downgraded": ["no_code_evidence", "second_round"]}`; the contract is in the [spec](../../docs/en/SPEC-design-review-criteria.md). `--profile design` reviews a technical design against criteria `design-v1`: a blocking finding must point to an existing line in a **reference file** (a file passed with `--spec`/`--plan` that is not under review), otherwise delegate records it as a suggestion marked `downgraded: "no_code_evidence"` without changing its text; with `--previous-report` the second round only checks the previous round, and new findings become suggestions marked `downgraded: "second_round"`; in the design profile an unlocated finding does not fail the whole review. The report gains top-level `criteria` (`severity-v1` or `design-v1`), which must match between rounds of a recheck (old reports without it read as `severity-v1`). When reviewing a design, pass the existing code and the requirement with `--spec`, or every blocking finding will be downgraded. Without `--profile`, behaviour and criteria are unchanged.
-- **Choosing the second reviewer (since interface 1.7)**: `review.reviewer` declares `--backend auto` with `--author-host codex|claude-code`; the contract is in the [spec](../../docs/en/SPEC-reviewer-selection.md). `auto` requires naming the author; delegate uses model-free checks to prefer the other vendor, falls back to a fresh same-vendor session, and otherwise returns an "unreviewed" report: `execution_status=conditions_missing`, `review_outcome=inconclusive`, first diagnostic `no_reviewer_available`, top-level `backend` `null`, exit 127. `auto` cannot be combined with `--model`, `--effort`, `--max-turns` or `--max-budget-usd`. The report gains top-level `reviewer: {vendor, backend, same_vendor, selection}` with `vendor` `openai`/`anthropic` and `selection` `cross_vendor`/`same_vendor_fallback`/`explicit`/`none`; with an explicit backend and no author, `same_vendor` is `null`. Reviews always run in a fresh session, so the session that wrote the code never reviews its own work. `/delegate:doctor --reviewers [--json]` lists the reviewers available on this machine (JSON `delegate.reviewers/v1`) and suggests adding a second vendor when only one is set up; it never blocks anything.
+- **Choosing the second reviewer (since interface 1.7, extended to 3 vendors in 1.9)**: `review.reviewer` declares `--backend auto` with `--author-host codex|claude-code|agy`; the contract is in the [spec](../../docs/en/SPEC-reviewer-selection.md). `auto` requires naming the author; delegate uses model-free checks to prefer another vendor (`openai` / `anthropic` / `google`), falls back to a fresh same-vendor session, and otherwise returns an "unreviewed" report: `execution_status=conditions_missing`, `review_outcome=inconclusive`, first diagnostic `no_reviewer_available`, top-level `backend` `null`, exit 127. `auto` cannot be combined with `--model`, `--effort`, `--max-turns` or `--max-budget-usd`. The report gains top-level `reviewer: {vendor, backend, same_vendor, selection}` with `vendor` `openai`/`anthropic`/`google` and `selection` `cross_vendor`/`same_vendor_fallback`/`explicit`/`none`. `/delegate:doctor --reviewers [--json]` lists the reviewers available on this machine (JSON `delegate.reviewers/v1`).
 - **`statuses` is an open set**: later minor versions may append values. A consumer meeting an unknown value must stop or treat it as failure, never as completion; decide success by exit code 0 first, then `status=done`.
 - **Review report (`review.report.schemaVersion: 1`)**: the standard output of `/delegate:review` is one JSON report (`--dry-run` prints a preview, not a report). The private copy path on standard error is not part of the interface. Stable fields:
 
@@ -133,7 +135,7 @@ For other plugins to integrate by version without reading this plugin's internal
 | `schema_version` | Always `1` |
 | `execution_status` | `completed` / `conditions_missing` / `failed` / `timed_out` / `cancelled` |
 | `review_outcome` | `findings` / `no_findings_in_scope` / `inconclusive` |
-| `backend` | `codex` / `claude-code` |
+| `backend` | `codex` / `claude-code` / `agy` |
 | `scope.paths`, `scope.baseline`, `scope.diff_sha256`, `scope.files` | Review target and fingerprint; `diff_sha256` is the sha256 of the diff text, depends on local git configuration and version, and is only valid on the local machine |
 | `scope.fingerprint` (since interface 1.4) | `{algorithm, sha256, paths}`; set only for the `commits` baseline, `null` for other baselines |
 | `reviewed`, `unreviewed[]` (`{path, reason}`) | Reviewed and unreviewed files |

@@ -4,7 +4,7 @@
 
 本目录是 delegate 插件本体，也是安装后缓存里的内容。完整的安装、参数、验收与故障排查说明见仓库 [README](https://github.com/haigeerlab/delegate-plugin#readme)。
 
-delegate 把范围明确的只读审查交给 Codex 或 Claude Code，把已定方案的通用任务交给 Codex。后端用 `--backend` 显式选择，默认 Codex；插件只在用户明确请求或确认后执行，不自动派活。
+delegate 把范围明确的只读审查交给 Codex、Claude Code 或 Antigravity（AGY），把已定方案的通用任务交给 Codex 或 AGY。后端用 `--backend` 显式选择，默认 Codex；插件只在用户明确请求或确认后执行，不自动派活。
 
 ## 安装
 
@@ -21,17 +21,18 @@ claude plugin install delegate@delegate-marketplace
 
 | 命令 | 作用 | 是否调用后端模型 |
 |---|---|---|
-| `/delegate:review` | 对 `--paths`、`--base`、`--changes` 或 `--context` 指定的范围做只读审查，后端 codex 或 claude-code | 是；`--dry-run` 除外 |
-| `/delegate:run` | 把已确认的任务交给 Codex；默认只读，用户明确授权后加 `--write` 才写文件 | 是 |
-| `/delegate:doctor [--backend codex\|claude-code]` | 检查所选后端的本地条件 | 否 |
+| `/delegate:review` | 对 `--paths`、`--base`、`--changes` 或 `--context` 指定的范围做只读审查，后端 `codex`、`claude-code`、`agy` 或 `auto` | 是；`--dry-run` 除外 |
+| `/delegate:run` | 把已确认的任务交给 Codex 或 AGY（`--backend codex\|agy`）；默认只读，用户明确授权后加 `--write` 才写文件 | 是 |
+| `/delegate:doctor [--backend codex\|claude-code\|agy]` | 检查所选后端的本地条件 | 否 |
 | `/delegate:help` | 显示参数、退出码与迁移说明 | 否 |
 
-Codex 中对应的 skill 为 `source-command-review`、`source-command-run`、`source-command-doctor`、`source-command-help`。Antigravity（AGY）第一版仅作为调用宿主，通过 `skills/` 下的 `delegate-review`、`delegate-run`、`delegate-doctor`、`delegate-help` 与 `delegate-routing` 提供对应入口（不新增 `--backend agy`）。旧 `/delegate:delegate` 已在 v0.5.0 移除，通用任务改用 run，结构化审查改用 review。
+Codex 中对应的 skill 为 `source-command-review`、`source-command-run`、`source-command-doctor`、`source-command-help`。Antigravity（AGY）不仅支持作为调用宿主使用（通过 `skills/` 下的 `delegate-review`、`delegate-run`、`delegate-doctor`、`delegate-help` 与 `delegate-routing` 入口），也可作为 `--backend agy` 被委派后端供 Claude Code、Codex 与 AGY 相互调用。旧 `/delegate:delegate` 已在 v0.5.0 移除，通用任务改用 run，结构化审查改用 review。
 
 ## 依赖
 
 - 所有用法：Git 工作区、Python 3、Bash（兼容 3.2）。
 - Codex 后端：PATH 中可运行的 `codex`，使用 ChatGPT 登录。
+- Antigravity（AGY）后端：本机安装 AGY（`agy` CLI 在 PATH 中可运行，或用 `DELEGATE_AGY_BIN` 指定绝对路径）。
 - Claude Code 审查后端（可选）：macOS、原版 Claude Code ≥2.1.295 且已登录、Node.js ≥22.12.0、已安装的 srt 0.0.79（npm 包 `@anthropic-ai/sandbox-runtime`，`srt --version` 须为 `0.0.79`）、可用的用户 GUI launchd 域。
 
 插件不安装依赖、不登录、不修改全局配置：`--write` 运行用 `-c` 只对本次运行临时信任当前仓库，不让 Codex 往 `~/.codex/config.toml` 写信任记录（读不准时除外，会在 stderr 提示），详见[根 README](../../README.md#输出与验收)。所有 run 与 Codex 审查固定 `approval_policy="never"`，不用本机配置的审批方式：越出沙箱的命令（如 worktree 里 `git commit`、网络访问）直接被拒，提交靠前缀放行规则或由调用方完成。首次使用前运行 `/delegate:doctor`，使用 Claude 后端前运行 `/delegate:doctor --backend claude-code`。
@@ -46,7 +47,7 @@ hooks.json                       AGY 原生插件根 SessionStart 生命周期�
 commands/                        Claude / Codex 会话入口（review、run、doctor、help）
 skills/                          delegate-routing 及 AGY 可用的 delegate-{doctor,review,run,help}
 hooks/                           SessionStart 基础探测、缓存与 doctor 入口（含 Claude hooks/hooks.json）
-scripts/                         后端调用（Codex / Claude Code）与进程管理
+scripts/                         后端调用（Codex / Claude Code / AGY）与进程管理
 tests/                           离线桩测试与回归
 ```
 
@@ -96,7 +97,8 @@ tests/                           离线桩测试与回归
   "schema": "delegate.config/v1",
   "defaults": {
     "codex": {"model": "gpt-6.2-sol", "effort": "high"},
-    "claude-code": {"model": "claude-opus-5-5"}
+    "claude-code": {"model": "claude-opus-5-5"},
+    "agy": {"model": "gemini-4-carbon-high", "effort": "high"}
   }
 }
 ```
@@ -124,7 +126,7 @@ tests/                           离线桩测试与回归
 - **复审对照上一轮（接口 1.5 起）**：`review.recheck` 为 `{"option": "--previous-report", "field": "recheck", "statuses": ["resolved", "unresolved"]}`，合同见[规格](../../spec/review-recheck.md)。把上一轮 delegate 报告交进来，上一轮的阻断发现逐条进 `recheck.items` 标已解决或未解决，本轮 `findings` 只放新问题；上一轮报告必须已有结论、范围相同。
 - **快照审查的复审（接口 1.6 起）**：`review.recheck.snapshot` 为 `true`，合同见[规格](../../spec/review-snapshot-recheck.md)。Plan 这类快照审查（`--paths` 不带 `--base`，基准 `from == to`）返工后也能带 `--previous-report`：两轮都是快照时只比 `paths` 与 `mode`，本轮提交须是上一轮提交本身或其后代（换了分支、提交不存在或是标签对象都报 `previous_report_scope_mismatch`）；一轮快照一轮区间也报这个码。`--spec`／`--plan` 带进来的参考文件，提示词会说明只用来核实引用、不对它们本身提发现。不在审查范围里的参考文件不要求审查者报告覆盖，没提到它们不算漏审（0.12.1 起）。
 - **技术方案审查（接口 1.7 起）**：`review.profiles.design` 为 `{"option": "--profile design", "criteria": "design-v1", "downgraded": ["no_code_evidence", "second_round"]}`，合同见[规格](../../spec/design-review-criteria.md)。`--profile design` 用判据 `design-v1` 审技术方案：阻断必须指向一个**参考文件**（用 `--spec`／`--plan` 带进来、不在审查范围里的文件）里存在的行，否则 delegate 把它改记为建议并标 `downgraded: "no_code_evidence"`，原文不改；带 `--previous-report` 的第二轮只核对上一轮，新发现一律记为建议并标 `downgraded: "second_round"`；design 档里行号核不上的发现不让整轮失败。报告顶层新增 `criteria`（`severity-v1` 或 `design-v1`），复审时两轮必须相同（老报告缺字段按 `severity-v1`）。审技术方案时务必把要对照的已有代码、需求文档用 `--spec` 带上，否则所有阻断都会降为建议。不带 `--profile` 时行为与判据不变。
-- **第二审查者的选择（接口 1.7 起）**：`review.reviewer` 声明 `--backend auto` 与 `--author-host codex|claude-code`，合同见[规格](../../spec/reviewer-selection.md)。`auto` 必须说明主开发是谁；delegate 用无模型检查优先选另一家厂商，否则用同厂商的全新会话，都不可用时出「未审」报告：`execution_status=conditions_missing`、`review_outcome=inconclusive`、诊断首项 `no_reviewer_available`、顶层 `backend` 为 `null`、退出 127。`auto` 不能和 `--model`、`--effort`、`--max-turns`、`--max-budget-usd` 同用。报告顶层新增 `reviewer: {vendor, backend, same_vendor, selection}`，`vendor` 为 `openai`／`anthropic`，`selection` 为 `cross_vendor`／`same_vendor_fallback`／`explicit`／`none`；显式指定后端又没给主开发时 `same_vendor` 为 `null`。审查总是新起会话，写代码的会话不会审自己的东西。`/delegate:doctor --reviewers [--json]` 列出本机可用的审查者（JSON 为 `delegate.reviewers/v1`），只有一家时建议再开通一家，不阻止任何操作。
+- **第二审查者的选择（接口 1.7 起，1.9 扩展三厂商）**：`review.reviewer` 声明 `--backend auto` 与 `--author-host codex|claude-code|agy`，合同见[规格](../../spec/reviewer-selection.md)。`auto` 必须说明主开发是谁；delegate 用无模型检查优先选另一家厂商（`openai` / `anthropic` / `google`），否则用同厂商的全新会话，全部不可用时出「未审」报告：`execution_status=conditions_missing`、`review_outcome=inconclusive`、诊断首项 `no_reviewer_available`、顶层 `backend` 为 `null`、退出 127。`auto` 不能和 `--model`、`--effort`、`--max-turns`、`--max-budget-usd` 同用。报告顶层新增 `reviewer: {vendor, backend, same_vendor, selection}`，`vendor` 为 `openai`／`anthropic`／`google`，`selection` 为 `cross_vendor`／`same_vendor_fallback`／`explicit`／`none`。`/delegate:doctor --reviewers [--json]` 列出本机可用的审查者（JSON 为 `delegate.reviewers/v1`）。
 - **`statuses` 是开放集合**：以后的次版本可能追加新值。遇到不认识的值必须停下或当失败处理，不能当成完成；判断成功先看退出码为 0，再看 `status=done`。
 - **审查报告（`review.report.schemaVersion: 1`）**：`/delegate:review` 的标准输出是一份 JSON 报告（`--dry-run` 输出的是预览，不是报告）。标准错误中的私有副本路径不属于接口。稳定字段：
 
@@ -133,7 +135,7 @@ tests/                           离线桩测试与回归
 | `schema_version` | 固定 `1` |
 | `execution_status` | `completed` / `conditions_missing` / `failed` / `timed_out` / `cancelled` |
 | `review_outcome` | `findings` / `no_findings_in_scope` / `inconclusive` |
-| `backend` | `codex` / `claude-code` |
+| `backend` | `codex` / `claude-code` / `agy` |
 | `scope.paths`、`scope.baseline`、`scope.diff_sha256`、`scope.files` | 审查对象与指纹；`diff_sha256` 是 diff 文字的 sha256，受本机 git 配置与版本影响，只在本机有效 |
 | `scope.fingerprint`（接口 1.4 起） | `{algorithm, sha256, paths}`；只在基准为 `commits` 时有值，其他基准为 `null` |
 | `reviewed`、`unreviewed[]`（`{path, reason}`） | 已审与未审文件 |

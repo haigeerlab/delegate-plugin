@@ -35,6 +35,7 @@ delegate 的默认文档语言为简体中文。英文对应页覆盖当前维�
 | 长任务 | [长任务规格](../spec/run-longrun.md) | [Run-longrun specification](en/SPEC-run-longrun.md) |
 | 检查与写入授权 | [检查规格](../spec/run-check.md) | [Run-check specification](en/SPEC-run-check.md) |
 | 规则片段 | [规则片段规格](../spec/run-rules.md) | [Run-rules specification](en/SPEC-run-rules.md) |
+| AGY 后端 | [AGY 后端规格](../spec/agy-backend.md) | [AGY backend specification](en/SPEC-agy-backend.md) |
 | 当前发行 | [v0.14.0](releases/v0.14.0.md) | [v0.14.0](en/releases/v0.14.0.md) |
 | 后续变化 | [未发布记录](releases/unreleased.md) | [Unreleased](en/releases/unreleased.md) |
 | 旧版发行记录 | [v0.13.2](releases/v0.13.2.md)、[v0.13.1](releases/v0.13.1.md)、[v0.13.0](releases/v0.13.0.md)、[v0.12.6](releases/v0.12.6.md)、[v0.12.5](releases/v0.12.5.md)、[v0.12.4](releases/v0.12.4.md)、[v0.12.3](releases/v0.12.3.md)、[v0.12.2](releases/v0.12.2.md)、[v0.12.1](releases/v0.12.1.md)、[v0.12.0](releases/v0.12.0.md)、[v0.11.0](releases/v0.11.0.md)、[v0.10.0](releases/v0.10.0.md)、[v0.9.0](releases/v0.9.0.md)、[v0.8.6](releases/v0.8.6.md)、[v0.8.5](releases/v0.8.5.md)、[v0.8.4](releases/v0.8.4.md)、[v0.8.3](releases/v0.8.3.md)、[v0.8.2](releases/v0.8.2.md)、[v0.8.1](releases/v0.8.1.md)、[v0.8.0](releases/v0.8.0.md)、[v0.7.1](releases/v0.7.1.md)、[v0.7.0](releases/v0.7.0.md)、[v0.6.0](releases/v0.6.0.md)、[v0.5.3](releases/v0.5.3.md)、[v0.5.2](releases/v0.5.2.md)、[v0.5.1](releases/v0.5.1.md)、[v0.5.0](releases/v0.5.0.md)、[v0.4.0](releases/v0.4.0.md)、[v0.3.1（历史）](releases/v0.3.1.md) | [v0.13.2](en/releases/v0.13.2.md), [v0.13.1](en/releases/v0.13.1.md), [v0.13.0](en/releases/v0.13.0.md), [v0.12.6](en/releases/v0.12.6.md), [v0.12.5](en/releases/v0.12.5.md), [v0.12.4](en/releases/v0.12.4.md), [v0.12.3](en/releases/v0.12.3.md), [v0.12.2](en/releases/v0.12.2.md), [v0.12.1](en/releases/v0.12.1.md), [v0.12.0](en/releases/v0.12.0.md), [v0.11.0](en/releases/v0.11.0.md), [v0.10.0](en/releases/v0.10.0.md), [v0.9.0](en/releases/v0.9.0.md), [v0.8.6](en/releases/v0.8.6.md), [v0.8.5](en/releases/v0.8.5.md), [v0.8.4](en/releases/v0.8.4.md), [v0.8.3](en/releases/v0.8.3.md), [v0.8.2](en/releases/v0.8.2.md), [v0.8.1](en/releases/v0.8.1.md), [v0.8.0](en/releases/v0.8.0.md), [v0.7.1](en/releases/v0.7.1.md), [v0.7.0](en/releases/v0.7.0.md), [v0.6.0](en/releases/v0.6.0.md), [v0.5.3](en/releases/v0.5.3.md), [v0.5.2](en/releases/v0.5.2.md), [v0.5.1](en/releases/v0.5.1.md), [v0.5.0](en/releases/v0.5.0.md), [v0.4.0](en/releases/v0.4.0.md), [v0.3.1 (historical)](en/releases/v0.3.1.md) |
@@ -50,12 +51,14 @@ delegate 的默认文档语言为简体中文。英文对应页覆盖当前维�
 ```text
 .claude-plugin/marketplace.json       marketplace 清单
 plugins/delegate/
-  .claude-plugin/plugin.json         插件清单
+  .claude-plugin/plugin.json         Claude Code 插件清单
+  .antigravity-plugin/plugin.json    Antigravity（AGY）原生插件清单
   README.md                         插件目录说明，随安装缓存分发
+  hooks.json                        AGY 原生插件根 SessionStart 生命周期钩子
   commands/                         review、run、doctor、help 会话入口
-  skills/delegate-routing/          分流判据
+  skills/                           delegate-routing 与 AGY 技能入口（delegate-{review,run,doctor,help}）
   hooks/                            SessionStart 基础探测、缓存与 doctor 入口
-  scripts/                          后端调用（Codex / Claude Code）与进程管理
+  scripts/                          后端调用（Codex / Claude Code / AGY）与进程管理
   tests/                            离线桩测试与回归
 scripts/                            仓库验证
 evals/                              行为判决器和按需模型评估

@@ -11,9 +11,13 @@ RECENT_EVENTS = 10
 USAGE_FIELDS = (('input_tokens', 'inputTokens'), ('cached_input_tokens', 'cachedInputTokens'),
                 ('cache_write_input_tokens', 'cacheWriteInputTokens'), ('output_tokens', 'outputTokens'),
                 ('reasoning_output_tokens', 'reasoningOutputTokens'))
+AGY_USAGE_FIELDS = (('input_tokens', 'inputTokens', None), ('cache_read_tokens', 'cachedInputTokens', 0),
+                    ('cache_write_input_tokens', 'cacheWriteInputTokens', 0), ('output_tokens', 'outputTokens', None),
+                    ('thinking_tokens', 'reasoningOutputTokens', 0))
 
 
 def events(path):
+    yielded = False
     try:
         with open(path, encoding='utf-8', errors='replace') as handle:
             for line in handle:
@@ -22,7 +26,18 @@ def events(path):
                 except ValueError:
                     continue
                 if isinstance(event, dict):
+                    yielded = True
                     yield event
+        if not yielded:
+            with open(path, 'rb') as raw_handle:
+                raw = raw_handle.read(2 * 1024 * 1024)
+            if raw:
+                try:
+                    parsed = json.loads(raw.decode('utf-8', errors='replace'))
+                except ValueError:
+                    return
+                if isinstance(parsed, dict):
+                    yield parsed
     except OSError:
         return
 
@@ -38,6 +53,9 @@ def session_id(path):
     for event in events(path):
         if event.get('type') == 'thread.started':
             value = event.get('thread_id')
+            return value if isinstance(value, str) and UUID.fullmatch(value) else None
+        if 'type' not in event and isinstance(event.get('conversation_id'), str):
+            value = event.get('conversation_id')
             return value if isinstance(value, str) and UUID.fullmatch(value) else None
     return None
 
@@ -60,13 +78,21 @@ def commands(path):
 
 
 def usage(path):
-    """The last turn.completed usage; Codex reports it cumulatively for the whole session."""
+    """The last completed usage; Codex is cumulative, AGY is per-run."""
     last = None
+    is_agy = False
     for event in events(path):
         if event.get('type') == 'turn.completed' and isinstance(event.get('usage'), dict):
             last = event['usage']
+            is_agy = False
+        elif 'type' not in event and event.get('status') == 'SUCCESS' and isinstance(event.get('usage'), dict):
+            last = event['usage']
+            is_agy = True
     if last is None:
         return None
+    if is_agy:
+        return {name: (last.get(key) if type(last.get(key)) is int and last.get(key) >= 0 else default)
+                for key, name, default in AGY_USAGE_FIELDS}
     return {name: last.get(key) if isinstance(last.get(key), int) else None for key, name in USAGE_FIELDS}
 
 
@@ -81,6 +107,8 @@ def render_recent(path, limit=RECENT_EVENTS):
             lines.append('错误 %s' % error.get('message', ''))
         elif event.get('type') == 'error':
             lines.append('错误 %s' % event.get('message', ''))
+        elif 'type' not in event and event.get('status') not in (None, 'SUCCESS'):
+            lines.append('错误 %s' % (event.get('error') or ('status=' + str(event.get('status')))))
     return lines[-limit:]
 
 

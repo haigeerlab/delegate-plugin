@@ -14,18 +14,18 @@ import review_recheck
 import reviewer_select
 
 HELP = '''用法：delegate-exec.sh review|run [选项] [--] [任务]
-       delegate-exec.sh doctor [--backend codex|claude-code] | --reviewers [--json]
+       delegate-exec.sh doctor [--backend codex|claude-code|agy] | --reviewers [--json]
 doctor：无模型接入体检，与 /delegate:doctor 相同（转交 review_doctor.py），不调用模型。
-review：两个后端的只读审查，--backend 默认为 codex。
-run：既有 Codex 通用委托；写入须明确 --write。
+review：Codex / Claude Code / AGY 三个后端的只读审查，--backend 默认为 codex（支持 --backend auto --author-host ...）。
+run：Codex 与 AGY 通用委托；写入须明确 --write。
 高级审查输入：review --context <JSON>；旧 CLI --review-context 保留。
 review 范围：--paths <仓库相对路径>（可重复），--module <名称>（需 paths）；
              --base <提交> [--head <提交，默认 HEAD>] 或 --changes staged|unstaged|working-tree。
              --exclude / --spec / --plan / --criterion 可重复；--repo <仓库>；
              --include-untracked 仅用于 working-tree；--dry-run 只预览，不调用模型。
-             --previous-report <上一轮报告 JSON> 复审时对照上一轮的阻断发现（两个后端都支持）。
+             --previous-report <上一轮报告 JSON> 复审时对照上一轮的阻断发现（三个后端都支持）。
 paths/module 默认读取 HEAD，工作区版本须显式 --changes；context 与快捷范围选项互斥。
-Codex review 直接附带已校验文件内容，序列化输入上限 1 MiB；超限不启动模型。
+Codex / AGY review 直接附带已校验文件内容，序列化输入上限 1 MiB；超限不启动模型。
 能力（下方 --review-context 是旧 CLI 名称；review 使用 --context 或范围快捷参数）：
 ''' + describe() + '\n'
 
@@ -171,9 +171,11 @@ def review(options, defaults=None):
             preview['requested_effort'] = args.effort
             preview['requested_limits'] = ({'max_turns': args.max_turns, 'max_budget_usd': args.max_budget_usd}
                                            if args.backend == 'claude-code' else {})
-            preview['input_transport'] = 'inline_files' if args.backend == 'codex' else 'snapshot_read_tools'
-            if args.backend == 'codex':
-                preview['prompt_bytes'] = len(codex_prompt(args.task, context).encode('utf-8'))
+            preview['input_transport'] = 'inline_files' if args.backend in ('codex', 'agy') else 'snapshot_read_tools'
+            if args.backend in ('codex', 'agy'):
+                limit_code = 'codex_inline_input_limit' if args.backend == 'codex' else 'agy_inline_input_limit'
+                from review_execution import inline_prompt
+                preview['prompt_bytes'] = len(inline_prompt(args.task, context, limit_code=limit_code).encode('utf-8'))
                 preview['max_prompt_bytes'] = CODEX_PROMPT_LIMIT
             preview['profile'] = args.profile
             preview['criteria'] = criteria_name(context)

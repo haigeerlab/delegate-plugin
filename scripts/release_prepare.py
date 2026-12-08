@@ -15,6 +15,7 @@ SCHEMA = 'delegate.release-prepare/v1'
 CHECK_NAMES = ('validate', 'plugin-validate-marketplace', 'plugin-validate-plugin', 'diff-check', 'verify-artifacts')
 VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
 PLUGIN_JSON = 'plugins/delegate/.claude-plugin/plugin.json'
+AGY_PLUGIN_JSON = 'plugins/delegate/.antigravity-plugin/plugin.json'
 INTERFACE_JSON = 'plugins/delegate/interface.json'
 NOTES = {'zh': 'docs/releases/unreleased.md', 'en': 'docs/en/releases/unreleased.md'}
 HISTORY = {'zh': '历史验收记录', 'en': 'Historical acceptance records'}
@@ -98,7 +99,7 @@ def check_anchors(texts, old):
 
 
 def read_texts(repo):
-    names = set(anchors('0.0.0')) | {PLUGIN_JSON, INTERFACE_JSON}
+    names = set(anchors('0.0.0')) | {PLUGIN_JSON, AGY_PLUGIN_JSON, INTERFACE_JSON}
     texts = {}
     for name in names:
         try:
@@ -132,11 +133,13 @@ UPDATE = {
     'zh': ('## 更新\n\n'
            '- Claude Code：运行 `claude plugin update delegate@delegate-marketplace`，然后打开新会话或执行 `/reload-plugins`。\n'
            '- Codex：把 `~/.codex/config.toml` 里 `[marketplaces.delegate-marketplace]` 的 `ref` 改成 `"v{new}"`，再运行 '
-           '`codex plugin marketplace upgrade delegate-marketplace` 和 `codex plugin add delegate@delegate-marketplace`，然后重开会话。\n'),
+           '`codex plugin marketplace upgrade delegate-marketplace` 和 `codex plugin add delegate@delegate-marketplace`，然后重开会话。\n'
+           '- Antigravity（AGY）：运行 `agy plugin uninstall delegate && agy plugin install <本地 delegate-plugin 路径>`（或按市场方式更新），然后重开会话。\n'),
     'en': ('## Update\n\n'
            '- Claude Code: run `claude plugin update delegate@delegate-marketplace`, then open a new session or run `/reload-plugins`.\n'
            '- Codex: change `ref` in `[marketplaces.delegate-marketplace]` of `~/.codex/config.toml` to `"v{new}"`, run '
-           '`codex plugin marketplace upgrade delegate-marketplace` and `codex plugin add delegate@delegate-marketplace`, then reopen the session.\n'),
+           '`codex plugin marketplace upgrade delegate-marketplace` and `codex plugin add delegate@delegate-marketplace`, then reopen the session.\n'
+           '- Antigravity (AGY): run `agy plugin uninstall delegate && agy plugin install <local delegate-plugin path>` (or update via marketplace), then reopen the session.\n'),
 }
 MEASURED = {'zh': '本次发版准备实测：免费总验证 {python} 项 Python，循环注册的 Python 回归套 {suites} 个。',
             'en': 'Release preparation measured: free validation {python} Python tests, {suites} loop-registered Python regression suites.'}
@@ -175,6 +178,7 @@ def render(texts, old, new, python, suites):
         out[NOTES[language]] = folded
     o, n = 'v' + old, 'v' + new
     out[PLUGIN_JSON] = sub_once(r'"version": "%s"' % re.escape(old), '"version": "%s"' % new, texts[PLUGIN_JSON])
+    out[AGY_PLUGIN_JSON] = sub_once(r'"version": "%s"' % re.escape(old), '"version": "%s"' % new, texts[AGY_PLUGIN_JSON])
     patterns = anchors(old)
     readme = texts['README.md']
     readme = sub_once(patterns['README.md'][0], lambda m: m.group(0).replace(o, n), readme)
@@ -294,13 +298,13 @@ def human_steps(new):
          'why': '本机升级影响所有正在运行的会话，需要用户同意并安排先后。'},
         {'command': '把 ~/.codex/config.toml 里 [marketplaces.delegate-marketplace] 的 ref 改成 "%s"，再运行 codex plugin marketplace upgrade delegate-marketplace 和 codex plugin add delegate@delegate-marketplace' % n,
          'why': '改用户的全局配置，并影响所有 Codex 会话，需要用户同意。'},
-        {'command': '在打开中的 Claude Code 会话执行 /reload-plugins 或新开会话；⌘Q 退出并重开 ChatGPT',
-         'why': '桌面动作，只能用户本人在界面上做；⌘Q 会断开所有 Codex 线程，要等各方到安全点。'},
+        {'command': '在打开中的 Claude Code 会话执行 /reload-plugins 或新开会话；⌘Q 退出并重开 ChatGPT；如已安装 Antigravity 插件，执行 agy plugin uninstall delegate && agy plugin install <本地路径> 后重开 AGY',
+         'why': '桌面与本机插件安装更新涉及运行中会话与全局状态，需要用户同意并按顺序完成。'},
     ]
 
 
 def read_texts_at(repo, commit):
-    names = set(anchors('0.0.0')) | {PLUGIN_JSON, INTERFACE_JSON}
+    names = set(anchors('0.0.0')) | {PLUGIN_JSON, AGY_PLUGIN_JSON, INTERFACE_JSON}
     return {name: git(repo, 'show', '%s:%s' % (commit, name)) + '\n' for name in names}
 
 

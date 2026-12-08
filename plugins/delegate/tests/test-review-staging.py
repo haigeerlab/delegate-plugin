@@ -19,10 +19,10 @@ GUEST_IMPORTS = ('review_guest_entry', 'review_service', 'review_result', 'revie
 # claude_review.execute() runs only in the controller, from the full plugin
 # directory; the staged anchor never calls it.
 ANCHOR_CONTROLLER_ONLY = {('claude_review.py', 'review_context'), ('claude_review.py', 'review_result')}
-# reviewer_select.codex_check()/claude_check() probe the host before a review;
+# reviewer_select.codex_check()/claude_check()/agy_check() probe the host before a review;
 # the guest only calls describe() through review_result.reviewer_default().
 GUEST_HOST_ONLY = {('reviewer_select.py', 'backend'), ('reviewer_select.py', 'review_macos'),
-                   ('reviewer_select.py', 'review_native')}
+                   ('reviewer_select.py', 'review_native'), ('reviewer_select.py', 'agy_backend')}
 
 
 class StagingTests(unittest.TestCase):

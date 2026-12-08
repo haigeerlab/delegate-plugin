@@ -13,13 +13,14 @@ from delegate_defaults import ConfigError, config_path, load, resolve
 
 CODEX = {'model': 'gpt-6.2-sol', 'effort': 'high'}
 CLAUDE = {'model': 'claude-opus-5-5', 'effort': None}
+AGY = {'model': 'gemini-4-carbon-high', 'effort': 'max'}
 
 
 class ResolveTests(unittest.TestCase):
     """DM-01: explicit > configuration > host default, for model and effort separately."""
 
     def test_every_combination(self):
-        config = {'codex': CODEX, 'claude-code': CLAUDE}
+        config = {'codex': CODEX, 'claude-code': CLAUDE, 'agy': AGY}
         cases = [
             (('codex', None, None, config), ('gpt-6.2-sol', 'config', 'high', 'config')),
             (('codex', 'gpt-5.4-mini', None, config), ('gpt-5.4-mini', 'explicit', 'high', 'config')),
@@ -32,6 +33,8 @@ class ResolveTests(unittest.TestCase):
             (('claude-code', None, None, config), ('claude-opus-5-5', 'config', None, 'host_default')),
             (('claude-code', 'sonnet', None, config), ('sonnet', 'explicit', None, 'host_default')),
             (('claude-code', None, None, {'codex': CODEX}), (None, 'host_default', None, 'host_default')),
+            (('agy', None, None, config), ('gemini-4-carbon-high', 'config', 'max', 'config')),
+            (('agy', 'gemini-4-carbon-low', 'low', config), ('gemini-4-carbon-low', 'explicit', 'low', 'explicit')),
         ]
         for arguments, expected in cases:
             with self.subTest(arguments=arguments):
@@ -88,8 +91,9 @@ class LoadTests(unittest.TestCase):
     def test_valid_configuration(self):
         self.write({'schema': 'delegate.config/v1',
                     'defaults': {'codex': {'model': 'gpt-6.2-sol', 'effort': 'high'},
-                                 'claude-code': {'model': 'claude-opus-5-5'}}})
-        self.assertEqual(load(self.path), {'codex': CODEX, 'claude-code': CLAUDE})
+                                 'claude-code': {'model': 'claude-opus-5-5'},
+                                 'agy': {'model': 'gemini-4-carbon-high', 'effort': 'max'}}})
+        self.assertEqual(load(self.path), {'codex': CODEX, 'claude-code': CLAUDE, 'agy': AGY})
 
     def test_backends_and_fields_are_optional(self):
         self.write({'schema': 'delegate.config/v1', 'defaults': {'codex': {'effort': 'low'}}})
@@ -120,6 +124,11 @@ class LoadTests(unittest.TestCase):
             ({**base, 'defaults': {'codex': {'effort': 'maximum'}}}, 'invalid_effort', 'defaults.codex.effort'),
             ({**base, 'defaults': {'claude-code': {'effort': 'high'}}}, 'effort_not_supported',
              'defaults.claude-code.effort'),
+            ({**base, 'defaults': {'agy': {'model': 'gpt-6.2-sol'}}}, 'model_belongs_to_other_backend',
+             'defaults.agy.model'),
+            ({**base, 'defaults': {'codex': {'model': 'gemini-4-carbon-high'}}}, 'model_belongs_to_other_backend',
+             'defaults.codex.model'),
+            ({**base, 'defaults': {'agy': {'effort': 'minimal'}}}, 'invalid_effort', 'defaults.agy.effort'),
         ]
         for document, code, key in cases:
             with self.subTest(code=code, key=key):
@@ -276,23 +285,26 @@ class DoctorTests(unittest.TestCase):
                               stdin=subprocess.DEVNULL, cwd=self.directory.name)
 
     def test_without_configuration(self):
-        for options in [(), ('--backend', 'codex'), ('--backend', 'claude-code')]:
+        for options in [(), ('--backend', 'codex'), ('--backend', 'claude-code'), ('--backend', 'agy')]:
             with self.subTest(options=options):
                 result = self.doctor(*options)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn('默认模型：配置文件 %s（不存在）' % self.config, result.stdout)
                 self.assertIn('codex：模型 宿主默认；推理档 宿主默认', result.stdout)
                 self.assertIn('claude-code：模型 宿主默认；推理档 不支持', result.stdout)
+                self.assertIn('agy：模型 宿主默认；推理档 宿主默认', result.stdout)
 
     def test_valid_configuration(self):
         self.config.write_text(json.dumps({'schema': 'delegate.config/v1',
                                            'defaults': {'codex': {'model': 'gpt-6.2-sol'},
-                                                        'claude-code': {'model': 'claude-opus-5-5'}}}))
+                                                        'claude-code': {'model': 'claude-opus-5-5'},
+                                                        'agy': {'model': 'gemini-4-carbon-high', 'effort': 'max'}}}))
         result = self.doctor()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('默认模型：配置文件 %s（存在）' % self.config, result.stdout)
         self.assertIn('codex：模型 gpt-6.2-sol（delegate 配置）；推理档 宿主默认', result.stdout)
         self.assertIn('claude-code：模型 claude-opus-5-5（delegate 配置）；推理档 不支持', result.stdout)
+        self.assertIn('agy：模型 gemini-4-carbon-high（delegate 配置）；推理档 max（delegate 配置）', result.stdout)
 
     def test_bad_configuration_finishes_the_other_checks_and_exits_1(self):
         self.config.write_text('{"schema": "delegate.config/v1", "defaults": {"codex": {"effort": "max"}}}')

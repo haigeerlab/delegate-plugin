@@ -62,10 +62,10 @@
 把定好范围的审查或执行交给另一家执行器，并返回可核对的结果。
 
 ### 2. 做什么
-- 只读审查交给另一家：按明确范围（文件、提交区间、工作区改动）把审查交给 Codex 或 Claude Code，返回统一结构的审查报告；服务「方案和代码交给另一家只读审查」（spec/claude-review.md）。
+- 只读审查交给另一家：按明确范围（文件、提交区间、工作区改动）把审查交给 Codex、Claude Code 或 AGY（Antigravity CLI），返回统一结构的审查报告；服务「方案和代码交给另一家只读审查」（spec/claude-review.md、spec/agy-backend.md）。
 - 复审与技术方案审查：带上一轮报告复审、按技术方案判据审方案；服务 spec-guard 接管档位的两轮审查和 s110 技术方案审查（spec/review-recheck.md、spec/usage/s110-design-review.md）。
-- 自动选审查者：按本机无模型检查优先选另一家，不可用时回退同厂商全新会话，都不可用时明确报「未审」；服务自动接管时的审查（spec/usage/auto-takeover-review.md）。
-- 执行交给 Codex：默认只读，写入要当轮授权；交回最终答复和 Git 验收证据；服务「已定方案的实现或查证交给 Codex」（spec/channel.md）。
+- 自动选审查者：按本机无模型检查优先选另一家（`openai` / `anthropic` / `google`），不可用时回退同厂商全新会话，都不可用时明确报「未审」；服务自动接管时的审查（spec/usage/auto-takeover-review.md）。
+- 执行交给 Codex / AGY：默认只读，写入要当轮授权；交回最终答复和 Git 验收证据；服务「已定方案的实现或查证交给另一执行器」（spec/channel.md、spec/agy-backend.md）。
 - 长链执行：停下问人后续跑、同一会话接着派下一个 Task、长任务期限、事先写入授权、单次规则片段、做完按派活方给的命令跑检查；服务 module-crew 的额度外包（spec/run-resume.md、spec/run-continue.md）。
 - 按后端的默认模型：不点名时用用户级配置里各后端的默认模型和推理档，报告写明实际模型和来源；delegate 只读这份配置；服务「不用每次点名模型」（spec/default-model.md）。
 - 可核对的结果：审查报告与运行结果文件的对外合同、可在别的机器复算的补丁指纹；服务 spec-guard 记录审查与最终验收、module-crew 记账（spec/integration-interface.md、spec/review-fingerprint.md）。

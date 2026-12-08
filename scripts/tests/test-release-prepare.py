@@ -15,6 +15,7 @@ import release_prepare as rp
 OLD, NEW = '0.10.0', '0.11.0'
 FILES = {
     'plugins/delegate/.claude-plugin/plugin.json': '{\n  "name": "delegate",\n  "version": "0.10.0",\n  "license": "MIT"\n}\n',
+    'plugins/delegate/.antigravity-plugin/plugin.json': '{\n  "name": "delegate",\n  "version": "0.10.0",\n  "description": "fixture"\n}\n',
     'plugins/delegate/interface.json': '{\n  "interface": "1.5"\n}\n',
     'scripts/validate.sh': '#!/bin/bash\nfor SUITE in alpha beta gamma; do\n  python3 -B "plugins/delegate/tests/test-${SUITE}.py"\ndone\n',
     'README.md': (
@@ -176,11 +177,13 @@ class PreconditionTests(Fixture):
 UPDATE_ZH = ('## 更新\n\n'
              '- Claude Code：运行 `claude plugin update delegate@delegate-marketplace`，然后打开新会话或执行 `/reload-plugins`。\n'
              '- Codex：把 `~/.codex/config.toml` 里 `[marketplaces.delegate-marketplace]` 的 `ref` 改成 `"v0.11.0"`，再运行 '
-             '`codex plugin marketplace upgrade delegate-marketplace` 和 `codex plugin add delegate@delegate-marketplace`，然后重开会话。\n')
+             '`codex plugin marketplace upgrade delegate-marketplace` 和 `codex plugin add delegate@delegate-marketplace`，然后重开会话。\n'
+             '- Antigravity（AGY）：运行 `agy plugin uninstall delegate && agy plugin install <本地 delegate-plugin 路径>`（或按市场方式更新），然后重开会话。\n')
 UPDATE_EN = ('## Update\n\n'
              '- Claude Code: run `claude plugin update delegate@delegate-marketplace`, then open a new session or run `/reload-plugins`.\n'
              '- Codex: change `ref` in `[marketplaces.delegate-marketplace]` of `~/.codex/config.toml` to `"v0.11.0"`, run '
-             '`codex plugin marketplace upgrade delegate-marketplace` and `codex plugin add delegate@delegate-marketplace`, then reopen the session.\n')
+             '`codex plugin marketplace upgrade delegate-marketplace` and `codex plugin add delegate@delegate-marketplace`, then reopen the session.\n'
+             '- Antigravity (AGY): run `agy plugin uninstall delegate && agy plugin install <local delegate-plugin path>` (or update via marketplace), then reopen the session.\n')
 
 
 class RenderTests(Fixture):
@@ -214,6 +217,7 @@ class RenderTests(Fixture):
     def test_version_links_and_counts(self):
         out = self.rendered()
         self.assertEqual(out['plugins/delegate/.claude-plugin/plugin.json'], FILES['plugins/delegate/.claude-plugin/plugin.json'].replace('0.10.0', '0.11.0'))
+        self.assertEqual(out['plugins/delegate/.antigravity-plugin/plugin.json'], FILES['plugins/delegate/.antigravity-plugin/plugin.json'].replace('0.10.0', '0.11.0'))
         self.assertEqual(out['README.md'], (
             '仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.11.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.11.0) · [文档索引](docs/README.md)\n\n'
             '发行源码由 `v0.11.0` 标签固定，`main` 会继续变化。\n\n'

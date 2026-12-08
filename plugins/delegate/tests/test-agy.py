@@ -217,13 +217,14 @@ class AgySupportTests(unittest.TestCase):
                 self.assertIn('PLUGIN_ROOT', text, '%s must support PLUGIN_ROOT' % skill_name)
                 self.assertIn('.gemini/config/plugins/delegate', text,
                               '%s must support ~/.gemini/config/plugins/delegate fallback' % skill_name)
-                self.assertIn('--backend agy', text, '%s should state v1 does not add --backend agy' % skill_name)
+                self.assertTrue('--backend agy' in text or '|agy' in text,
+                                '%s must document AGY backend support' % skill_name)
 
         run_ref = (PLUGIN / 'references/run.md').read_text(encoding='utf-8')
         self.assertIn('PLUGIN_ROOT', run_ref)
         self.assertIn('.gemini/config/plugins/delegate', run_ref)
 
-    def test_entrypoints_run_with_plugin_root_only_and_reject_backend_agy(self):
+    def test_entrypoints_run_with_plugin_root_only_and_support_backend_agy(self):
         env = dict(self.env, PLUGIN_ROOT=str(PLUGIN))
         help_res = subprocess.run(
             ['/bin/bash', '-c', '"${PLUGIN_ROOT}/scripts/delegate-exec.sh" --help'],
@@ -241,13 +242,30 @@ class AgySupportTests(unittest.TestCase):
 
         sys.path.insert(0, str(PLUGIN / 'scripts'))
         import delegate_capabilities
-        self.assertEqual(set(delegate_capabilities.BACKENDS), {'codex', 'claude-code'})
+        self.assertEqual(set(delegate_capabilities.BACKENDS), {'codex', 'claude-code', 'agy'})
         for subcommand in ('review', 'run'):
             bad = subprocess.run(
-                ['/bin/bash', str(PLUGIN / 'scripts/delegate-exec.sh'), subcommand, '--backend', 'agy', 'check'],
+                ['/bin/bash', str(PLUGIN / 'scripts/delegate-exec.sh'), subcommand, '--backend', 'bogus', 'check'],
                 cwd=str(self.base), env=env, capture_output=True, text=True, timeout=10,
             )
             self.assertEqual(bad.returncode, 64)
+        repo = self.base / 'sample-repo'
+        repo.mkdir(exist_ok=True)
+        for git_cmd in (
+            ['git', 'init', '-q'],
+            ['git', 'config', 'user.email', 'test@example.invalid'],
+            ['git', 'config', 'user.name', 'Test'],
+        ):
+            subprocess.run(git_cmd, cwd=repo, check=True)
+        (repo / 'a.txt').write_text('ok\n', encoding='utf-8')
+        subprocess.run(['git', 'add', 'a.txt'], cwd=repo, check=True)
+        subprocess.run(['git', 'commit', '-qm', 'init'], cwd=repo, check=True)
+        agy_dry = subprocess.run(
+            ['/bin/bash', str(PLUGIN / 'scripts/delegate-exec.sh'), 'review', '--backend', 'agy', '--dry-run', '--paths', 'a.txt', 'check'],
+            cwd=str(repo), env=env, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(agy_dry.returncode, 0, agy_dry.stderr)
+        self.assertEqual(json.loads(agy_dry.stdout)['backend'], 'agy')
 
         foreign_env = dict(self.env, PLUGIN_ROOT=str(self.base), CLAUDE_PLUGIN_ROOT=str(PLUGIN))
         resolve_res = subprocess.run(
