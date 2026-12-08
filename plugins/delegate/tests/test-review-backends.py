@@ -175,10 +175,12 @@ class ReviewerDoctorTests(unittest.TestCase):
         return subprocess.run([sys.executable, '-B', str(SCRIPTS / 'review_doctor.py'), '--reviewers', *options],
                               env=env, capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
 
-    def test_json_lists_both_reviewers_and_hint(self):
-        cases = [({'codex': None, 'claude-code': None}, None),
-                 ({'codex': None, 'claude-code': 'claude_cli_missing'}, 'add_second_vendor'),
-                 ({'codex': 'codex_cli_missing', 'claude-code': 'claude_cli_missing'}, 'no_reviewer_available')]
+    def test_json_lists_all_reviewers_and_hint(self):
+        cases = [({'codex': None, 'claude-code': None, 'agy': None}, None),
+                 ({'codex': None, 'claude-code': 'claude_cli_missing', 'agy': None}, None),
+                 ({'codex': None, 'claude-code': 'claude_cli_missing', 'agy': 'agy_cli_missing'}, 'add_second_vendor'),
+                 ({'codex': 'codex_cli_missing', 'claude-code': 'claude_cli_missing', 'agy': 'agy_cli_missing'},
+                  'no_reviewer_available')]
         for pinned, hint in cases:
             with self.subTest(pinned=pinned):
                 result = self.doctor(pinned, '--json')
@@ -189,25 +191,29 @@ class ReviewerDoctorTests(unittest.TestCase):
                     {'backend': 'codex', 'vendor': 'openai', 'available': pinned['codex'] is None,
                      'diagnostic': pinned['codex']},
                     {'backend': 'claude-code', 'vendor': 'anthropic', 'available': pinned['claude-code'] is None,
-                     'diagnostic': pinned['claude-code']}])
+                     'diagnostic': pinned['claude-code']},
+                    {'backend': 'agy', 'vendor': 'google', 'available': pinned['agy'] is None,
+                     'diagnostic': pinned['agy']}])
                 self.assertEqual(value['hint'], hint)
 
     def test_probe_stage_is_not_shown_in_the_listing(self):
         # spec/claude-review.md: doctor --reviewers keeps showing the main code only.
-        pinned = {'codex': None, 'claude-code': ['probe_timed_out', 'probe_stage_help']}
+        pinned = {'codex': None, 'claude-code': ['probe_timed_out', 'probe_stage_help'], 'agy': None}
         value = json.loads(self.doctor(pinned, '--json').stdout)
         self.assertEqual(value['reviewers'][1]['diagnostic'], 'probe_timed_out')
         self.assertFalse(value['reviewers'][1]['available'])
         self.assertIn('claude-code（anthropic）：不可用（probe_timed_out）', self.doctor(pinned).stdout)
 
     def test_text_output(self):
-        both = self.doctor({'codex': None, 'claude-code': None})
-        self.assertEqual(both.returncode, 0, both.stderr)
-        self.assertIn('codex（openai）：可用', both.stdout)
-        one = self.doctor({'codex': None, 'claude-code': 'claude_cli_missing'}).stdout
+        all_ok = self.doctor({'codex': None, 'claude-code': None, 'agy': None})
+        self.assertEqual(all_ok.returncode, 0, all_ok.stderr)
+        self.assertIn('codex（openai）：可用', all_ok.stdout)
+        self.assertIn('agy（google）：可用', all_ok.stdout)
+        one = self.doctor({'codex': None, 'claude-code': 'claude_cli_missing', 'agy': 'agy_cli_missing'}).stdout
         self.assertIn('claude-code（anthropic）：不可用（claude_cli_missing）', one)
+        self.assertIn('agy（google）：不可用（agy_cli_missing）', one)
         self.assertIn('建议再开通一家', one)
-        none = self.doctor({'codex': 'codex_cli_missing', 'claude-code': 'claude_cli_missing'}).stdout
+        none = self.doctor({'codex': 'codex_cli_missing', 'claude-code': 'claude_cli_missing', 'agy': 'agy_cli_missing'}).stdout
         self.assertIn('未审', none)
 
     def test_unknown_option_is_rejected(self):

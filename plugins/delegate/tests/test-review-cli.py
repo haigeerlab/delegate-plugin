@@ -48,18 +48,19 @@ class ReviewCLITests(unittest.TestCase):
         for options in [('--bogus',), ('--backend', 'claude-code', 'extra'), ('--reviewers', '--json', 'x')]:
             result = self.run_entry('doctor', *options)
             self.assertEqual(result.returncode, 64, result.stderr)
-            self.assertIn('review_doctor.py [--backend codex|claude-code] | --reviewers [--json]', result.stderr)
+            self.assertIn('review_doctor.py [--backend codex|claude-code|agy] | --reviewers [--json]', result.stderr)
             self.assertNotIn('requires --review-context', result.stderr)
             self.assertEqual(self.recorded(), [])
         result = self.run_entry('--help')
-        self.assertIn('delegate-exec.sh doctor [--backend codex|claude-code]', result.stdout)
+        self.assertIn('delegate-exec.sh doctor [--backend codex|claude-code|agy]', result.stdout)
 
     def test_capabilities_are_used_for_backend_option_validation(self):
         from delegate_capabilities import BACKENDS
         from delegate_backend import ArgumentError, parse
         self.assertTrue(BACKENDS['codex']['run'])
         self.assertFalse(BACKENDS['claude-code']['run'])
-        self.assertEqual(set(BACKENDS), {'codex', 'claude-code'})
+        self.assertTrue(BACKENDS['agy']['run'])
+        self.assertEqual(set(BACKENDS), {'codex', 'claude-code', 'agy'})
         for backend, options in [('codex', ('--max-turns', '2')),
                                  ('claude-code', ('--effort', 'high'))]:
             with self.assertRaises(ArgumentError):
@@ -489,12 +490,13 @@ class ReviewerSelectionCLITests(unittest.TestCase):
         self.env['DELEGATE_FIXTURE_REVIEWERS'] = json.dumps({key.replace('_', '-'): value for key, value in checks.items()})
 
     def test_no_reviewer_gives_an_unreviewed_report(self):
-        self.available(codex='codex_not_logged_in', claude_code='claude_cli_missing')
+        self.available(codex='codex_not_logged_in', agy='agy_cli_missing', claude_code='claude_cli_missing')
         result = self.review('--backend', 'auto', '--author-host', 'claude-code', '--paths', 'src/a.py')
         self.assertEqual(result.returncode, 127, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual((report['execution_status'], report['review_outcome']), ('conditions_missing', 'inconclusive'))
-        self.assertEqual(report['diagnostics'], ['no_reviewer_available', 'codex_not_logged_in', 'claude_cli_missing'])
+        self.assertEqual(report['diagnostics'],
+                         ['no_reviewer_available', 'codex_not_logged_in', 'agy_cli_missing', 'claude_cli_missing'])
         self.assertFalse(report['backend_started'])
         self.assertIsNone(report['backend'])
         self.assertEqual(report['reviewer'], {'vendor': None, 'backend': None, 'same_vendor': None, 'selection': 'none'})
@@ -504,17 +506,19 @@ class ReviewerSelectionCLITests(unittest.TestCase):
         # spec/claude-review.md CR-23: the probe stage reaches the auto "unreviewed" report.
         for code, stage in [('probe_timed_out', 'probe_stage_help'), ('probe_cleanup_unverified', 'probe_stage_auth')]:
             with self.subTest(code=code):
-                self.available(codex='codex_cli_missing', claude_code=[code, stage])
+                self.available(codex='codex_cli_missing', agy='agy_cli_missing', claude_code=[code, stage])
                 result = self.review('--backend', 'auto', '--author-host', 'claude-code', '--paths', 'src/a.py')
                 self.assertEqual(result.returncode, 127, result.stderr)
                 report = json.loads(result.stdout)
-                self.assertEqual(report['diagnostics'], ['no_reviewer_available', 'codex_cli_missing', code, stage])
+                self.assertEqual(report['diagnostics'],
+                                 ['no_reviewer_available', 'codex_cli_missing', 'agy_cli_missing', code, stage])
                 self.assertEqual(report['reviewer']['selection'], 'none')
                 self.assertFalse(report['backend_started'])
         # A judgement after a successful probe carries no stage.
-        self.available(codex='codex_cli_missing', claude_code='authentication_missing')
+        self.available(codex='codex_cli_missing', agy='agy_cli_missing', claude_code='authentication_missing')
         report = json.loads(self.review('--backend', 'auto', '--author-host', 'claude-code', '--paths', 'src/a.py').stdout)
-        self.assertEqual(report['diagnostics'], ['no_reviewer_available', 'codex_cli_missing', 'authentication_missing'])
+        self.assertEqual(report['diagnostics'],
+                         ['no_reviewer_available', 'codex_cli_missing', 'agy_cli_missing', 'authentication_missing'])
 
     def test_auto_picks_codex_and_reports_it(self):
         self.available(codex=None, claude_code=None)

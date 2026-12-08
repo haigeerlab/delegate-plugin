@@ -10,18 +10,21 @@ import reviewer_select
 
 class ChooseTests(unittest.TestCase):
     def test_vendor_table(self):
-        self.assertEqual(reviewer_select.VENDORS, {'codex': 'openai', 'claude-code': 'anthropic'})
+        self.assertEqual(reviewer_select.VENDORS, {'codex': 'openai', 'claude-code': 'anthropic', 'agy': 'google'})
 
     def test_order_prefers_the_other_vendor(self):
-        self.assertEqual(reviewer_select.order('claude-code'), ['codex', 'claude-code'])
-        self.assertEqual(reviewer_select.order('codex'), ['claude-code', 'codex'])
+        self.assertEqual(reviewer_select.order('claude-code'), ['codex', 'agy', 'claude-code'])
+        self.assertEqual(reviewer_select.order('codex'), ['claude-code', 'agy', 'codex'])
+        self.assertEqual(reviewer_select.order('agy'), ['codex', 'claude-code', 'agy'])
 
     def test_author_claude_code(self):
-        cases = [({'codex': True, 'claude-code': True}, 'codex', 'cross_vendor', ['codex']),
-                 ({'codex': 'codex_not_logged_in', 'claude-code': True}, 'claude-code', 'same_vendor_fallback',
-                  ['codex', 'claude-code']),
-                 ({'codex': 'codex_not_logged_in', 'claude-code': 'claude_cli_missing'}, None, 'none',
-                  ['codex', 'claude-code'])]
+        cases = [({'codex': True, 'agy': True, 'claude-code': True}, 'codex', 'cross_vendor', ['codex']),
+                 ({'codex': 'codex_not_logged_in', 'agy': True, 'claude-code': True}, 'agy', 'cross_vendor',
+                  ['codex', 'agy']),
+                 ({'codex': 'codex_not_logged_in', 'agy': 'agy_cli_missing', 'claude-code': True}, 'claude-code',
+                  'same_vendor_fallback', ['codex', 'agy', 'claude-code']),
+                 ({'codex': 'codex_not_logged_in', 'agy': 'agy_cli_missing', 'claude-code': 'claude_cli_missing'},
+                  None, 'none', ['codex', 'agy', 'claude-code'])]
         for available, backend, selection, order in cases:
             with self.subTest(available=available):
                 injected, calls = self.fixed(available)
@@ -29,28 +32,30 @@ class ChooseTests(unittest.TestCase):
                 self.assertEqual((chosen, how), (backend, selection))
                 self.assertEqual(calls, order, 'only the needed vendors are checked, in order')
                 if backend is None:
-                    self.assertEqual(diagnostics, ['codex_not_logged_in', 'claude_cli_missing'])
+                    self.assertEqual(diagnostics, ['codex_not_logged_in', 'agy_cli_missing', 'claude_cli_missing'])
 
     def test_author_codex_is_symmetric(self):
-        cases = [({'codex': True, 'claude-code': True}, 'claude-code', 'cross_vendor'),
-                 ({'codex': True, 'claude-code': 'claude_cli_missing'}, 'codex', 'same_vendor_fallback'),
-                 ({'codex': 'codex_not_logged_in', 'claude-code': 'claude_cli_missing'}, None, 'none')]
+        cases = [({'codex': True, 'agy': True, 'claude-code': True}, 'claude-code', 'cross_vendor'),
+                 ({'codex': True, 'agy': True, 'claude-code': 'claude_cli_missing'}, 'agy', 'cross_vendor'),
+                 ({'codex': True, 'agy': 'agy_cli_missing', 'claude-code': 'claude_cli_missing'}, 'codex', 'same_vendor_fallback'),
+                 ({'codex': 'codex_not_logged_in', 'agy': 'agy_cli_missing', 'claude-code': 'claude_cli_missing'}, None, 'none')]
         for available, backend, selection in cases:
             with self.subTest(available=available):
                 injected, _ = self.fixed(available)
                 self.assertEqual(reviewer_select.choose('codex', injected)[:2], (backend, selection))
 
     def test_unknown_author_is_rejected(self):
-        injected, _ = self.fixed({'codex': True, 'claude-code': True})
+        injected, _ = self.fixed({'codex': True, 'claude-code': True, 'agy': True})
         with self.assertRaises(ValueError):
             reviewer_select.choose('other', injected)
 
     def test_check_codes_and_probe_stage_are_kept_in_order(self):
         # spec/claude-review.md CR-23: a probe failure carries its stage into the "unreviewed" report.
         injected, _ = self.fixed({'codex': 'codex_not_logged_in',
+                                  'agy': 'agy_cli_missing',
                                   'claude-code': ('probe_timed_out', 'probe_stage_help')})
         self.assertEqual(reviewer_select.choose('claude-code', injected),
-                         (None, 'none', ['codex_not_logged_in', 'probe_timed_out', 'probe_stage_help']))
+                         (None, 'none', ['codex_not_logged_in', 'agy_cli_missing', 'probe_timed_out', 'probe_stage_help']))
 
     def fixed(self, available):
         calls = []
@@ -131,10 +136,12 @@ class RealChecksTests(unittest.TestCase):
             real = reviewer_select.real_checks()
             self.assertIs(real['codex'], reviewer_select.codex_check)
             self.assertIs(real['claude-code'], reviewer_select.claude_check)
+            self.assertIs(real['agy'], reviewer_select.agy_check)
             os.environ[reviewer_select.FIXTURE] = '{"codex": null}'
             pinned = reviewer_select.real_checks()
             self.assertIsNone(pinned['codex']())
             self.assertEqual(pinned['claude-code'](), 'fixture_unavailable')
+            self.assertEqual(pinned['agy'](), 'fixture_unavailable')
         finally:
             os.environ.pop(reviewer_select.FIXTURE, None)
             if saved is not None:

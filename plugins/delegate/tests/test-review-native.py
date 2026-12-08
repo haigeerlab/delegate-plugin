@@ -304,13 +304,15 @@ class SandboxTrustTests(unittest.TestCase):
         import contextlib, io, review_doctor
         expected = {'schema': 'delegate.reviewers/v1', 'reviewers': [
             {'backend': 'codex', 'vendor': 'openai', 'available': True, 'diagnostic': None},
-            {'backend': 'claude-code', 'vendor': 'anthropic', 'available': True, 'diagnostic': None}], 'hint': None}
+            {'backend': 'claude-code', 'vendor': 'anthropic', 'available': True, 'diagnostic': None},
+            {'backend': 'agy', 'vendor': 'google', 'available': True, 'diagnostic': None}], 'hint': None}
         for json_output in (False, True):
             with self.subTest(json_output=json_output):
                 output = io.StringIO()
                 args = ['review_doctor.py', '--reviewers'] + (['--json'] if json_output else [])
                 with patch('sys.argv', args), \
-                        patch('reviewer_select.real_checks', return_value={'codex': lambda: None, 'claude-code': lambda: None}), \
+                        patch('reviewer_select.real_checks',
+                              return_value={'codex': lambda: None, 'claude-code': lambda: None, 'agy': lambda: None}), \
                         patch.dict('os.environ', {'DELEGATE_REVIEW_DEPTH': '0'}), \
                         patch.object(review_doctor, 'preflight') as preflight, \
                         contextlib.redirect_stdout(output):
@@ -323,7 +325,7 @@ class SandboxTrustTests(unittest.TestCase):
                     self.assertEqual(json.loads(output.getvalue()), expected)
                 else:
                     self.assertEqual(output.getvalue(), 'delegate: 第二审查者（无模型检查，不发请求）\n'
-                        'codex（openai）：可用\nclaude-code（anthropic）：可用\n'
+                        'codex（openai）：可用\nclaude-code（anthropic）：可用\nagy（google）：可用\n'
                         '不阻止任何操作；模型、额度与真实审查未验证。\n')
 
 

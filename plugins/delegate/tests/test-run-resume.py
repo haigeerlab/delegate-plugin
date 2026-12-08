@@ -210,7 +210,7 @@ class RunFlowTests(unittest.TestCase):
         self.assertIn('先做不受待定决策影响的任务，碰到需要用户拍板的决策', call[-1])
         self.assertIn('沙箱是只读的', call[-1])
         state = self.state_of(run_id)
-        self.assertEqual(state, {'schema': 1, 'runId': run_id, 'sessionId': SESSION,
+        self.assertEqual(state, {'schema': 1, 'runId': run_id, 'sessionId': SESSION, 'backend': 'codex',
                                  'repository': os.path.realpath(self.repo), 'write': False, 'model': '',
                                  'effort': '', 'status': 'needs-input', 'parent': None,
                                  'chainRoot': run_id, 'strict': False, 'kind': 'run', 'authorization': None,

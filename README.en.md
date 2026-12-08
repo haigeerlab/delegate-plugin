@@ -2,9 +2,9 @@
 
 [简体中文](README.md) | English
 
-A review and delegation plugin with shared Claude Code / Codex source command entry points: **read-only review** can use the Codex or Claude Code backend, while **general execution** runs on Codex only; Codex remains the default backend. Interface 1.3 (since v0.8.0) adds resumption and continuation, long tasks, a result file, post-run checks, pre-granted write authorization, and a rules section to Codex execution; these execution capabilities exist only on the Codex backend, and the Claude Code backend performs read-only review only. The main session receives the final answer; process logs stay locally.
+A review and delegation plugin shared by Claude Code, Codex, and Antigravity (AGY) with mutual three-host delegation: **read-only review** supports Codex, Claude Code, and AGY backends (`--backend auto` prefers a cross-vendor reviewer across OpenAI / Anthropic / Google), while **general execution** runs on Codex and AGY; Codex remains the default backend. Interfaces 1.3+ (resume and continuation, long tasks, result files, post-run checks, pre-granted write authorization, and rules sections) work on both Codex and AGY backends; the Claude Code backend performs read-only review only. The main session receives the final answer; process logs stay locally.
 
-Four entries separate responsibilities: `/delegate:review` performs scoped read-only review, `/delegate:run` executes general Codex tasks, `/delegate:doctor` checks integration prerequisites, and `/delegate:help` explains capabilities and migration. Codex exposes the corresponding `source-command-*` skills.
+Four entries separate responsibilities: `/delegate:review` performs scoped read-only review, `/delegate:run` executes general Codex or AGY tasks, `/delegate:doctor` checks integration prerequisites, and `/delegate:help` explains capabilities and migration. Codex exposes `source-command-*` skills, and AGY exposes `delegate-{review,run,doctor,help,routing}` skills.
 
 Verification status: real reviews have succeeded in both directions (Codex→Claude Code and Claude Code→Codex); normal installation, display of all four entries, actual menu-to-script execution, and the model-free preview have been checked; the module has completed local acceptance under layered criteria. Security scenarios such as deliberately inducing model writes or recursive calls, authentication refresh, and abnormal natural helper processes remain unverified, and each existing real record applies only to the source version it ran against. See the [delivery and acceptance record](docs/verification/2026-10-13-delegate-delivery-status.md) and the [layered acceptance result](docs/verification/2026-10-14-delegate-layered-acceptance-result.md) (both Chinese).
 
@@ -49,14 +49,15 @@ The plugin supports a single, non-interactive, synchronous delegation, model and
 
 Codex execution can be resumed and continued: a run started with `--resumable` that stops to ask the user or times out is resumed with `--resume`, and after done the next task is dispatched with `--continue`; see [Resumable delegation](plugins/delegate/README.en.md#resumable-delegation). The plugin does not host background processes: the caller always runs a `--timeout` long task in the host's background mode, and delegate provides no background start, status, cancellation, or queue.
 
-It does not provide automatic retries, a third backend, or team quota management. It does not handle automatic commits, pushes, or publishing, and does not guarantee correct results or adherence to every instruction.
+It does not provide automatic retries, a fourth backend, or team quota management. It does not handle automatic commits, pushes, or publishing, and does not guarantee correct results or adherence to every instruction.
 
 ## Prerequisites
 
 | Dependency | Requirement |
 |---|---|
 | Claude Code | Plugin support and a working `claude` command in the terminal |
-| Codex CLI | Needed only for the Codex backend (`/delegate:run` and the default review backend): a working `codex` command on PATH in the same environment, authenticated through ChatGPT |
+| Codex CLI | Needed when running in Codex or using `--backend codex`: a working `codex` command on PATH in the same environment, authenticated through ChatGPT |
+| Antigravity (AGY) | Needed when running in AGY or using `--backend agy`: installed `agy` CLI (`DELEGATE_AGY_BIN` can point to an absolute executable path) |
 | Python 3, Git, Bash | Required by the scripts; compatible with macOS Bash 3.2 |
 | Target project | A Git working tree; existing uncommitted changes are allowed. `/delegate:review` requires at least one commit (HEAD); repositories without commits work only with `/delegate:run` |
 | Node.js, npm | Required if you use the npm installation method below |
@@ -101,7 +102,7 @@ claude plugin marketplace add haigeerlab/delegate-plugin
 claude plugin install delegate@delegate-marketplace
 ```
 
-This repository is a marketplace containing the `delegate` plugin. Its installation identifier is `delegate@delegate-marketplace`.
+This repository is a marketplace containing the `delegate` plugin. Its installation identifier is `delegate@delegate-marketplace`. For Antigravity (AGY), install directly with `agy plugin install /path/to/delegate-plugin/plugins/delegate`.
 
 ### 3. Open your project and run diagnostics
 

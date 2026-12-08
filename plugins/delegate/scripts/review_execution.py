@@ -93,7 +93,7 @@ def numbered(data):
                    for number, line in enumerate(data.splitlines(), 1))
 
 
-def codex_prompt(task, context):
+def inline_prompt(task, context, limit_code='codex_inline_input_limit'):
     attached = {'snapshot_files': [{'path': name, 'sha256': context['file_sha256'][name],
                                    'numbered_content': numbered(data)}
                                   for name, data in sorted(context['files'].items())]}
@@ -106,8 +106,83 @@ def codex_prompt(task, context):
               'use null only when no single line applies. '
               'Return only the requested JSON schema.\n' + json.dumps(attached, ensure_ascii=False))
     if len(prompt.encode('utf-8')) > CODEX_PROMPT_LIMIT:
-        raise ContextError('codex_inline_input_limit')
+        raise ContextError(limit_code)
     return prompt
+
+
+def codex_prompt(task, context):
+    return inline_prompt(task, context, limit_code='codex_inline_input_limit')
+
+
+def run_bounded_command(command, *, cwd, env, stdin_path, execution):
+    """Run a review child process with LIMIT output cap, signal forwarding, and process-group cleanup."""
+    process = None
+    cancelled = None
+    expired = False
+    saved = {}
+
+    def stop(signum, frame):
+        nonlocal cancelled
+        cancelled = signum
+
+    for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        saved[signum] = signal.signal(signum, stop)
+    execution['execution_status'] = 'failed'
+    execution['backend_started'] = True
+    code = 1
+    raw_events = b''
+    try:
+        with stdin_path.open('rb') as input_file, tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+            process = subprocess.Popen(command, env=env, cwd=cwd, stdin=input_file,
+                stdout=output, stderr=errors, start_new_session=True)
+            expires = time.monotonic() + deadline() + 5
+            overflow = False
+            while process.poll() is None:
+                overflow = any(os.fstat(stream.fileno()).st_size > LIMIT for stream in (output, errors))
+                if cancelled or overflow or time.monotonic() >= expires:
+                    expired = not cancelled and not overflow
+                    os.killpg(process.pid, signal.SIGTERM)
+                    process.wait(timeout=4)
+                    break
+                time.sleep(.02)
+            code = process.returncode
+            overflow = overflow or any(os.fstat(stream.fileno()).st_size > LIMIT for stream in (output, errors))
+            execution['execution_status'] = ('cancelled' if cancelled else 'timed_out' if code == 124 or expired
+                else 'completed' if code == 0 and not overflow else 'failed')
+            if cancelled:
+                code = 128 + cancelled
+            if overflow:
+                execution['diagnostics'].append('output_limit')
+            output.seek(0)
+            raw_events = output.read(LIMIT + 1)
+    except (OSError, subprocess.TimeoutExpired):
+        execution['execution_status'] = 'cancelled' if cancelled else 'timed_out' if expired else 'failed'
+        execution['cleanup'] = 'unverified'
+        return None, 128 + cancelled if cancelled else 1, cancelled, expired
+    finally:
+        if process is not None and process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+                process.wait(timeout=4)
+            except (ProcessLookupError, subprocess.TimeoutExpired):
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait(timeout=2)
+        for signum, handler in saved.items():
+            signal.signal(signum, handler)
+    return raw_events, code, cancelled, expired
+
+
+def finalize_review_code(report, current_code):
+    if report['execution_status'] == 'completed':
+        return 0
+    if report['execution_status'] == 'timed_out':
+        return 124
+    if report['execution_status'] != 'cancelled':
+        return 1
+    return current_code
 
 
 def codex_review(args, context):
@@ -155,98 +230,46 @@ def codex_review(args, context):
             if value:
                 command += [flag, value]
         command += ['--', '-']
-        process = None
-        cancelled = None
-        expired = False
-        saved = {}
-        def stop(signum, frame):
-            nonlocal cancelled
-            cancelled = signum
-        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-            saved[signum] = signal.signal(signum, stop)
-        execution.update(execution_status='failed', backend_started=True)
-        code = 1
-        try:
-            with prompt.open('rb') as input_file, tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
-                process = subprocess.Popen(command, env=environment, cwd=snapshot, stdin=input_file,
-                    stdout=output, stderr=errors, start_new_session=True)
-                expires = time.monotonic() + deadline() + 5
-                overflow = False
-                while process.poll() is None:
-                    overflow = any(os.fstat(stream.fileno()).st_size > LIMIT for stream in (output, errors))
-                    if cancelled or overflow or time.monotonic() >= expires:
-                        expired = not cancelled and not overflow
-                        os.killpg(process.pid, signal.SIGTERM)
-                        process.wait(timeout=4)
-                        break
-                    time.sleep(.02)
-                code = process.returncode
-                overflow = overflow or any(os.fstat(stream.fileno()).st_size > LIMIT for stream in (output, errors))
-                execution['execution_status'] = ('cancelled' if cancelled else 'timed_out' if code == 124 or expired
-                    else 'completed' if code == 0 and not overflow else 'failed')
-                if cancelled:
-                    code = 128 + cancelled
-                if overflow:
-                    execution['diagnostics'].append('output_limit')
-                output.seek(0)
-                raw_events = output.read(LIMIT + 1)
-                values = {}
-                events = []
-                try:
-                    if len(raw_events) > LIMIT:
-                        raise ValueError()
-                    events = [json.loads(line, object_pairs_hook=unique_object) for line in raw_events.splitlines() if line.strip()]
-                    if (not events or any(not isinstance(item, dict) for item in events)
-                            or events[-1].get('type') != 'turn.completed'
-                            or any(item.get('type') in ('error', 'turn.failed') for item in events)
-                            or any(item.get('item', {}).get('status') == 'failed' for item in events if isinstance(item.get('item', {}), dict))):
-                        raise ValueError()
-                    usage = events[-1].get('usage')
-                    if isinstance(usage, dict):
-                        values = {key: value for key, value in usage.items() if key in
-                            ('input_tokens', 'output_tokens', 'cached_input_tokens') and type(value) is int and value >= 0}
-                    with answer.open('rb') as source:
-                        raw = source.read(LIMIT + 1)
-                    if len(raw) > LIMIT:
-                        raise ValueError()
-                    content, verified = content_result(json.loads(raw, object_pairs_hook=unique_object), context)
-                    report = base_report('codex', execution, context, args.model)
-                    report.update(content)
-                    conclude(report, verified)
-                except (OSError, ValueError, UnicodeError, ResultError) as error:
-                    execution['diagnostics'].append('codex_result_invalid')
-                    execution['diagnostics'] += codex_error_codes(events)
-                    if isinstance(error, ResultError):
-                        execution['diagnostics'].append(str(error))
-                    if execution['execution_status'] == 'completed':
-                        execution['execution_status'] = 'failed'
-                    report = base_report('codex', execution, context, args.model)
-                if values:
-                    report['usage'] = values
-        except (OSError, subprocess.TimeoutExpired):
+        raw_events, code, _, _ = run_bounded_command(
+            command, cwd=snapshot, env=environment, stdin_path=prompt, execution=execution
+        )
+        if raw_events is None:
             execution['diagnostics'].append('codex_execution_failed')
-            execution['execution_status'] = 'cancelled' if cancelled else 'timed_out' if expired else 'failed'
-            execution['cleanup'] = 'unverified'
             report = base_report('codex', execution, context, args.model)
-        finally:
-            if process is not None and process.poll() is None:
-                try:
-                    os.killpg(process.pid, signal.SIGTERM)
-                    process.wait(timeout=4)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    process.wait(timeout=2)
-            for signum, handler in saved.items():
-                signal.signal(signum, handler)
+        else:
+            values = {}
+            events = []
+            try:
+                if len(raw_events) > LIMIT:
+                    raise ValueError()
+                events = [json.loads(line, object_pairs_hook=unique_object) for line in raw_events.splitlines() if line.strip()]
+                if (not events or any(not isinstance(item, dict) for item in events)
+                        or events[-1].get('type') != 'turn.completed'
+                        or any(item.get('type') in ('error', 'turn.failed') for item in events)
+                        or any(item.get('item', {}).get('status') == 'failed' for item in events if isinstance(item.get('item', {}), dict))):
+                    raise ValueError()
+                usage = events[-1].get('usage')
+                if isinstance(usage, dict):
+                    values = {key: value for key, value in usage.items() if key in
+                        ('input_tokens', 'output_tokens', 'cached_input_tokens') and type(value) is int and value >= 0}
+                with answer.open('rb') as source:
+                    raw = source.read(LIMIT + 1)
+                if len(raw) > LIMIT:
+                    raise ValueError()
+                content, verified = content_result(json.loads(raw, object_pairs_hook=unique_object), context)
+                report = base_report('codex', execution, context, args.model)
+                report.update(content)
+                conclude(report, verified)
+            except (OSError, ValueError, UnicodeError, ResultError) as error:
+                execution['diagnostics'].append('codex_result_invalid')
+                execution['diagnostics'] += codex_error_codes(events)
+                if isinstance(error, ResultError):
+                    execution['diagnostics'].append(str(error))
+                if execution['execution_status'] == 'completed':
+                    execution['execution_status'] = 'failed'
+                report = base_report('codex', execution, context, args.model)
+            if values:
+                report['usage'] = values
         report['cleanup_scope'] = 'existing_codex_process_group'
         report['limitations'].append('Codex retains its existing process-group cleanup; detached descendants are not proven absent.')
-        if report['execution_status'] == 'completed':
-            code = 0
-        elif report['execution_status'] == 'timed_out':
-            code = 124
-        elif report['execution_status'] != 'cancelled':
-            code = 1
-        return report, code
+        return report, finalize_review_code(report, code)

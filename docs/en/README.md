@@ -35,6 +35,7 @@ Simplified Chinese is delegate's default documentation language. English counter
 | Long tasks | [长任务规格](../../spec/run-longrun.md) | [Run-longrun specification](SPEC-run-longrun.md) |
 | Checks and write authorization | [检查规格](../../spec/run-check.md) | [Run-check specification](SPEC-run-check.md) |
 | Rules section | [规则片段规格](../../spec/run-rules.md) | [Run-rules specification](SPEC-run-rules.md) |
+| AGY backend | [AGY 后端规格](../../spec/agy-backend.md) | [AGY backend specification](SPEC-agy-backend.md) |
 | Current release | [v0.14.0](../releases/v0.14.0.md) | [v0.14.0](releases/v0.14.0.md) |
 | Subsequent changes | [未发布记录](../releases/unreleased.md) | [Unreleased](releases/unreleased.md) |
 | Previous release records | [v0.13.2](../releases/v0.13.2.md)、[v0.13.1](../releases/v0.13.1.md)、[v0.13.0](../releases/v0.13.0.md)、[v0.12.6](../releases/v0.12.6.md)、[v0.12.5](../releases/v0.12.5.md)、[v0.12.4](../releases/v0.12.4.md)、[v0.12.3](../releases/v0.12.3.md)、[v0.12.2](../releases/v0.12.2.md)、[v0.12.1](../releases/v0.12.1.md)、[v0.12.0](../releases/v0.12.0.md)、[v0.11.0](../releases/v0.11.0.md)、[v0.10.0](../releases/v0.10.0.md)、[v0.9.0](../releases/v0.9.0.md)、[v0.8.6](../releases/v0.8.6.md)、[v0.8.5](../releases/v0.8.5.md)、[v0.8.4](../releases/v0.8.4.md)、[v0.8.3](../releases/v0.8.3.md)、[v0.8.2](../releases/v0.8.2.md)、[v0.8.1](../releases/v0.8.1.md)、[v0.8.0](../releases/v0.8.0.md)、[v0.7.1](../releases/v0.7.1.md)、[v0.7.0](../releases/v0.7.0.md)、[v0.6.0](../releases/v0.6.0.md)、[v0.5.3](../releases/v0.5.3.md)、[v0.5.2](../releases/v0.5.2.md)、[v0.5.1](../releases/v0.5.1.md)、[v0.5.0](../releases/v0.5.0.md)、[v0.4.0](../releases/v0.4.0.md)、[v0.3.1（历史）](../releases/v0.3.1.md) | [v0.13.2](releases/v0.13.2.md), [v0.13.1](releases/v0.13.1.md), [v0.13.0](releases/v0.13.0.md), [v0.12.6](releases/v0.12.6.md), [v0.12.5](releases/v0.12.5.md), [v0.12.4](releases/v0.12.4.md), [v0.12.3](releases/v0.12.3.md), [v0.12.2](releases/v0.12.2.md), [v0.12.1](releases/v0.12.1.md), [v0.12.0](releases/v0.12.0.md), [v0.11.0](releases/v0.11.0.md), [v0.10.0](releases/v0.10.0.md), [v0.9.0](releases/v0.9.0.md), [v0.8.6](releases/v0.8.6.md), [v0.8.5](releases/v0.8.5.md), [v0.8.4](releases/v0.8.4.md), [v0.8.3](releases/v0.8.3.md), [v0.8.2](releases/v0.8.2.md), [v0.8.1](releases/v0.8.1.md), [v0.8.0](releases/v0.8.0.md), [v0.7.1](releases/v0.7.1.md), [v0.7.0](releases/v0.7.0.md), [v0.6.0](releases/v0.6.0.md), [v0.5.3](releases/v0.5.3.md), [v0.5.2](releases/v0.5.2.md), [v0.5.1](releases/v0.5.1.md), [v0.5.0](releases/v0.5.0.md), [v0.4.0](releases/v0.4.0.md), [v0.3.1 (historical)](releases/v0.3.1.md) |
@@ -50,12 +51,14 @@ The repository contains both marketplace and plugin source:
 ```text
 .claude-plugin/marketplace.json       Marketplace manifest
 plugins/delegate/
-  .claude-plugin/plugin.json         Plugin manifest
+  .claude-plugin/plugin.json         Claude Code plugin manifest
+  .antigravity-plugin/plugin.json    Antigravity (AGY) native plugin manifest
   README.md                         Plugin-directory guide shipped with the installation cache
+  hooks.json                        AGY native root SessionStart hook
   commands/                         review, run, doctor, help session entries
-  skills/delegate-routing/          Routing criteria
+  skills/                           delegate-routing and AGY skills (delegate-{review,run,doctor,help})
   hooks/                            SessionStart readiness checks, cache, doctor entry
-  scripts/                          Backend invocation and process management
+  scripts/                          Backend invocation (Codex / Claude Code / AGY) and process management
   tests/                            Offline stub tests and regressions
 scripts/                            Repository validation
 evals/                              Behavior evaluators and optional model runs

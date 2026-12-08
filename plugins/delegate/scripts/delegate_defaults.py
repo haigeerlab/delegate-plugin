@@ -15,8 +15,10 @@ from delegate_model import model_error
 SCHEMA = 'delegate.config/v1'
 SOURCES = ('explicit', 'config', 'host_default', 'resumed')
 EFFORTS = ('none', 'minimal', 'low', 'medium', 'high', 'xhigh')
+AGY_EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+EFFORTS_BY_BACKEND = {'codex': EFFORTS, 'claude-code': (), 'agy': AGY_EFFORTS}
 MAX_BYTES = 64 * 1024
-FIELDS = {'codex': ('model', 'effort'), 'claude-code': ('model',)}
+FIELDS = {'codex': ('model', 'effort'), 'claude-code': ('model',), 'agy': ('model', 'effort')}
 _KEY_NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
 
 
@@ -131,7 +133,7 @@ def load(path):
                 code = 'model_belongs_to_other_backend' if 'other backend' in problem else 'invalid_model'
                 raise ConfigError(code, prefix + '.model')
         effort = entry.get('effort')
-        if effort is not None and effort not in EFFORTS:
+        if effort is not None and effort not in EFFORTS_BY_BACKEND.get(backend, EFFORTS):
             raise ConfigError('invalid_effort', prefix + '.effort')
         if model is not None or effort is not None:
             config[backend] = {'model': model, 'effort': effort}

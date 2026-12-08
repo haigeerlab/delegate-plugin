@@ -6,11 +6,11 @@ import os
 from pathlib import Path
 import sys
 from delegate_capabilities import BACKENDS
-from delegate_defaults import EFFORTS, resolve
+from delegate_defaults import AGY_EFFORTS, EFFORTS, EFFORTS_BY_BACKEND, resolve
 from delegate_model import model_error
 
 SCRIPTS = Path(__file__).resolve().parent
-HELP = '''用法：delegate-exec.sh [--backend codex|claude-code] [选项] [--] <任务>
+HELP = '''用法：delegate-exec.sh [--backend codex|claude-code|agy] [选项] [--] <任务>
 默认后端：codex；主会话宿主无法核实时显示 unknown。
 共同选项：--model <slug> --review-context <JSON 文件>
 Codex：--write --effort none|minimal|low|medium|high|xhigh
@@ -21,6 +21,8 @@ Codex：--write --effort none|minimal|low|medium|high|xhigh
       --check "<命令>"（done 后在仓库根按参数列表执行，不经 shell）
       --authorized-by <文件>（须与 --write 同用；记录事先写入授权的来源）
       --rules-file <文件>（本次委托专用的规则片段，放在前言之后）
+AGY：同 Codex，支持 review 与 run（--write、--resumable/--resume/--continue、--strict、--timeout、--check、--authorized-by、--rules-file）；
+     --effort 支持 low|medium|high|xhigh|max。
 Claude Code：必须提供 --review-context；--max-turns <正整数>（默认 12）
              --max-budget-usd <正数>；不支持 --write 或 --effort。
 Claude 审查目前仅支持 Mac 本机 CLI + srt 0.0.79；条件不足不会切换后端。
@@ -59,7 +61,7 @@ def parse(arguments):
     parser = Parser(add_help=False, allow_abbrev=False)
     parser.add_argument('--backend', choices=tuple(BACKENDS), default='codex')
     parser.add_argument('--model')
-    parser.add_argument('--effort', choices=EFFORTS)
+    parser.add_argument('--effort')
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--resumable', action='store_true')
     parser.add_argument('--strict', action='store_true')
@@ -79,6 +81,8 @@ def parse(arguments):
     for flag in ('--effort', '--max-turns', '--max-budget-usd'):
         if getattr(result, flag[2:].replace('-', '_')) is not None and flag not in BACKENDS[result.backend]['options']:
             raise ArgumentError(result.backend + ' does not support ' + flag)
+    if result.effort is not None and result.effort not in EFFORTS_BY_BACKEND.get(result.backend, EFFORTS):
+        raise ArgumentError('invalid --effort for %s' % result.backend)
     if result.write and not BACKENDS[result.backend]['write']:
         raise ArgumentError(result.backend + ' does not support --write')
     if (result.resumable or result.resume is not None or result.continue_from is not None) and not BACKENDS[result.backend]['resume']:
@@ -188,6 +192,9 @@ def main(arguments=None, *, review_context=None, defaults=None):
         if args.resume is None and args.continue_from is None:
             forwarded.extend(('--model-source', model_source, '--effort-source', effort_source))
         os.execv('/bin/bash', ['/bin/bash', str(SCRIPTS / 'codex-exec.sh'), *forwarded, '--', args.task])
+    if args.backend == 'agy' and args.review_context is None:
+        import agy_run
+        return agy_run.run(args, model_source=model_source, effort_source=effort_source)
     if args.review_context is not None:
         from review_context import ContextError, capture
         from review_execution import codex_review, save_artifacts
@@ -201,6 +208,9 @@ def main(arguments=None, *, review_context=None, defaults=None):
         try:
             if args.backend == 'codex':
                 report, status = codex_review(args, context)
+            elif args.backend == 'agy':
+                from agy_backend import agy_review
+                report, status = agy_review(args, context)
             else:
                 from review_native import native_review
                 report, status = native_review(args, context)

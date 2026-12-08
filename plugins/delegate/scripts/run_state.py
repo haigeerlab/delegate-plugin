@@ -88,12 +88,41 @@ def session_usage(events, wrapup=None):
     return later if later is not None else (run_events.usage(events) if events else None)
 
 
-def usage_line(directory, events, wrapup, parent):
+def _sum_usage(left, right):
+    if left is None:
+        return right
+    if right is None:
+        return left
+    keys = [name for _, name in run_events.USAGE_FIELDS]
+    if any(type(left.get(k)) is not int or type(right.get(k)) is not int for k in keys):
+        return None
+    return {k: left[k] + right[k] for k in keys}
+
+
+def usage_summary(events, wrapup, origin, has_parent, backend='codex'):
+    """Return (run_usage, session_usage, note) respecting Codex cumulative vs AGY per-run reporting."""
+    if backend == 'agy':
+        first = run_events.usage(events) if events else None
+        later = run_events.usage(wrapup) if wrapup else None
+        if first is None and later is None:
+            return None, None, '本次没有完成的轮次'
+        run = _sum_usage(first, later)
+        if not has_parent:
+            return run, run, None
+        parent_total = (origin or {}).get('usageTotal')
+        if not isinstance(parent_total, dict) or _sum_usage(parent_total, run) is None:
+            return run, None, '父轮用量未知'
+        return run, _sum_usage(parent_total, run), None
     session = session_usage(events, wrapup)
+    run, note = run_usage(session, (origin or {}).get('usageTotal'), has_parent)
+    return run, session, note
+
+
+def usage_line(directory, events, wrapup, parent, backend='codex'):
     origin = read_state(directory, parent) if parent else None
-    run, note = run_usage(session, (origin or {}).get('usageTotal'), bool(parent))
-    if run is None:
-        return '用量：未知（%s）' % note
+    run, session, note = usage_summary(events, wrapup, origin, bool(parent), backend=backend)
+    if run is None or session is None:
+        return '用量：未知（%s）' % (note or '用量结构异常')
     return '用量：本次输入 {:,}（缓存 {:,}）/ 输出 {:,}；整个会话输入 {:,}'.format(
         run['inputTokens'], run['cachedInputTokens'], run['outputTokens'], session['inputTokens'])
 
@@ -113,10 +142,10 @@ def _read_lines(path):
 def build_result(options):
     """The result document for one run; see spec/run-result.md."""
     directory, run_id, parent = options.directory, options.run_id, options.parent or None
+    backend_name = getattr(options, 'backend', None) or 'codex'
     state = read_state(directory, run_id) if options.resumable else None
     origin = read_state(directory, parent) if parent else None
-    session = session_usage(options.events, options.wrapup_events)
-    run, note = run_usage(session, (origin or {}).get('usageTotal'), bool(parent))
+    run, session, note = usage_summary(options.events, options.wrapup_events, origin, bool(parent), backend=backend_name)
     commands, truncated = run_events.commands(options.events)
     try:
         with open(options.answer, encoding='utf-8', errors='replace') as handle:
@@ -148,7 +177,7 @@ def build_result(options):
     return {
         'schema': 1, 'runId': run_id, 'kind': options.kind, 'parent': parent,
         'chainRoot': (state or {}).get('chainRoot') or (origin or {}).get('chainRoot') or parent or run_id,
-        'backend': 'codex', 'repository': os.path.realpath(options.repository), 'write': options.write,
+        'backend': backend_name, 'repository': os.path.realpath(options.repository), 'write': options.write,
         'strict': options.strict, 'model': options.model or None, 'effort': options.effort or None,
         # spec/default-model.md E5: where model and effort came from.
         'modelSource': _source(options.model, options.model_source),
@@ -178,6 +207,7 @@ def result_main(arguments):
         parser.add_argument('--' + name.replace('_', '-'), dest=name, required=True)
     for name in ('parent', 'model', 'effort', 'model_source', 'effort_source', 'wrapup_events', 'wrapup_mode', 'wrapup_reason', 'baseline', 'cleanup'):
         parser.add_argument('--' + name.replace('_', '-'), dest=name, default='')
+    parser.add_argument('--backend', default='codex')
     parser.add_argument('--exit-code', dest='exit_code', type=int, required=True)
     parser.add_argument('--started', type=float, required=True)
     parser.add_argument('--timeout-seconds', dest='timeout_seconds', type=int, default=None)
@@ -339,12 +369,14 @@ def authorization_file(path):
     return {'path': os.path.realpath(path), 'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}, None
 
 
-def check_resume(directory, run_id, repository, write, mode='resume', authorization=None):
+def check_resume(directory, run_id, repository, write, mode='resume', authorization=None, backend='codex'):
     if not valid_run_id(run_id):
         return 'invalid run id', None
     state = read_state(directory, run_id)
     if state is None:
         return 'run not found', None
+    if state.get('backend', 'codex') != backend:
+        return 'backend mismatch', None
     if not state.get('sessionId'):
         return 'run not resumable', None
     if mode == 'continue' and state.get('status') != 'done':
@@ -364,22 +396,24 @@ def check_resume(directory, run_id, repository, write, mode='resume', authorizat
 
 
 def record(directory, run_id, log, answer, repository, write, model, effort, parent, resumable, forced=None,
-           events=None, strict=False, wrapup_events=None, kind='run', authorization=None):
+           events=None, strict=False, wrapup_events=None, kind='run', authorization=None, backend='codex'):
     with open(answer, encoding='utf-8', errors='replace') as handle:
         status = forced or classify(handle.read(), resumable, strict)[0]
     if resumable:
         session = run_events.session_id(events) if events else session_id_from_log(log)
         origin = read_state(directory, parent) if parent else None
         chain_root = (origin or {}).get('chainRoot') or parent or run_id
+        _, usage_total, _ = usage_summary(events, wrapup_events, origin, bool(parent), backend=backend)
         if session is None:
             print('delegate: 过程日志里没有会话 ID，本次运行不能续跑。', file=sys.stderr)
         try:
             write_state(directory, {'schema': 1, 'runId': run_id, 'sessionId': session,
+                                    'backend': backend,
                                     'repository': os.path.realpath(repository), 'write': write,
                                     'model': model, 'effort': effort, 'status': status, 'parent': parent or None,
                                     'chainRoot': chain_root, 'strict': bool(strict), 'kind': kind,
                                     'authorization': _authorization_state(authorization),
-                                    'usageTotal': session_usage(events, wrapup_events)})
+                                    'usageTotal': usage_total})
         except OSError:
             print('delegate: 续跑状态写入失败，本次运行不能续跑。', file=sys.stderr)
             session = None
@@ -403,7 +437,7 @@ def main(arguments):
         print('\n'.join((granted['path'], granted['sha256'], str(granted['bytes']))))
         return 0
     while len(arguments) >= 2 and arguments[-2] in ('--events', '--strict', '--wrapup-events', '--kind',
-                                                    '--authorization-file'):
+                                                    '--authorization-file', '--backend'):
         options[arguments[-2][2:]] = arguments[-1]
         arguments = arguments[:-2]
     if command == 'record' and len(arguments) in (11, 12):
@@ -412,7 +446,8 @@ def main(arguments):
         print(record(directory, run_id, log, answer, repository, write == '1', model, effort, parent, resumable == '1',
                      forced or None, events=options.get('events') or None, strict=options.get('strict') == '1',
                      wrapup_events=options.get('wrapup-events') or None, kind=options.get('kind') or 'run',
-                     authorization=options.get('authorization-file') or None))
+                     authorization=options.get('authorization-file') or None,
+                     backend=options.get('backend') or 'codex'))
         return 0
     if command == 'session' and len(arguments) == 2:
         print(session_id_from_log(arguments[1]) or '')

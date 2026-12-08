@@ -7,11 +7,11 @@ A check returns None when its backend is usable, else a fixed diagnostic code,
 or a tuple of fixed codes with the main code first (e.g. a probe failure and its stage).
 """
 
-VENDORS = {'codex': 'openai', 'claude-code': 'anthropic'}
+VENDORS = {'codex': 'openai', 'claude-code': 'anthropic', 'agy': 'google'}
 
 
 def order(author):
-    """Candidate backends: the other vendor first, then a fresh same-vendor session."""
+    """Candidate backends: other vendors first, then a fresh same-vendor session."""
     if author not in VENDORS:
         raise ValueError('unknown author host')
     return [name for name in VENDORS if name != author] + [author]
@@ -20,10 +20,11 @@ def order(author):
 def choose(author, checks):
     """Return (backend or None, selection, diagnostics of the vendors found unusable)."""
     diagnostics = []
-    for position, name in enumerate(order(author)):
+    for name in order(author):
         problem = checks[name]()
         if problem is None:
-            return name, 'cross_vendor' if position == 0 else 'same_vendor_fallback', diagnostics
+            selection = 'cross_vendor' if VENDORS[name] != VENDORS[author] else 'same_vendor_fallback'
+            return name, selection, diagnostics
         diagnostics.extend(problem if isinstance(problem, (tuple, list)) else [problem])
     return None, 'none', diagnostics
 
@@ -76,6 +77,13 @@ def claude_check():
             shutil.rmtree(temporary, ignore_errors=True)
 
 
+def agy_check():
+    """Same model-free local checks as `review_doctor.py --backend agy`; only a fixed code leaves."""
+    import agy_backend
+    status, _, diagnostic = agy_backend.check_detailed()
+    return None if status == 0 else (diagnostic if CODE.match(diagnostic or '') else 'agy_preflight_failed')
+
+
 def real_checks():
     """Model-free availability checks; tests may pin results with DELEGATE_FIXTURE_REVIEWERS (JSON)."""
     import json
@@ -84,4 +92,4 @@ def real_checks():
     if pinned is not None:
         values = json.loads(pinned)
         return {name: (lambda value=values.get(name, 'fixture_unavailable'): value) for name in VENDORS}
-    return {'codex': codex_check, 'claude-code': claude_check}
+    return {'codex': codex_check, 'claude-code': claude_check, 'agy': agy_check}

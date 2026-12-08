@@ -2,11 +2,11 @@
 
 简体中文 | [English](README.en.md)
 
-delegate 只做一件事：把定好范围的审查或执行交给另一家执行器（Codex 或 Claude Code），并返回可核对的结果。它能把审查交给另一家并给出统一的审查报告，把已定方案的执行交给 Codex 并交回 Git 改动证据，支持停下问人后续跑和长任务，不点名时按用户配置的默认模型派。
+delegate 只做一件事：把定好范围的审查或执行交给另一家执行器（Codex、Claude Code 或 Antigravity / AGY），并返回可核对的结果。它能把审查交给另一家并给出统一的审查报告，把已定方案的执行交给 Codex 或 AGY 并交回 Git 改动证据，支持停下问人后续跑和长任务，不点名时按用户配置的默认模型派。
 
-Claude Code / Codex 共享的审查与委托插件：**只读审查**可选 Codex 或 Claude Code 后端，**通用执行**只走 Codex；默认后端仍为 Codex。接口 1.3（v0.8.0 起）给 Codex 执行加了可续跑与续接、长任务、结果文件、完成后检查、事先写入授权和规则片段；这些执行能力只在 Codex 后端，Claude Code 后端只做只读审查。主会话收到最终答复，过程日志留在本机。
+Claude Code / Codex / Antigravity（AGY）三宿主共享且可三方互调的审查与委托插件：**只读审查**支持 Codex、Claude Code 与 AGY 三个后端（`--backend auto` 优先选异厂商），**通用执行**支持 Codex 与 AGY；默认后端仍为 Codex。接口 1.3+ 的可续跑与续接、长任务、结果文件、完成后检查、事先写入授权和规则片段支持 Codex 与 AGY 两个执行后端；Claude Code 后端只做只读审查。主会话收到最终答复，过程日志留在本机。
 
-四个入口按职责划分：`/delegate:review` 做限定范围的只读审查，`/delegate:run` 执行 Codex 通用任务，`/delegate:doctor` 检查接入条件，`/delegate:help` 说明能力与迁移。Codex 使用对应的 `source-command-*` 技能入口。
+四个入口按职责划分：`/delegate:review` 做限定范围的只读审查，`/delegate:run` 执行 Codex 或 AGY 通用任务，`/delegate:doctor` 检查接入条件，`/delegate:help` 说明能力与迁移。Codex 使用对应的 `source-command-*` 技能入口，AGY 使用 `delegate-{review,run,doctor,help,routing}` 技能入口。
 
 验证状态：两个方向（Codex→Claude Code、Claude Code→Codex）的真实审查都有成功记录；正常安装、四个入口的显示、从菜单到脚本的实际执行和无模型预览均已核对；模块已按分层标准完成本地验收。主动诱导模型写入或递归调用、认证刷新、异常的自然 helper 进程等安全场景仍未验证，现有真实记录也只对应各自当时的源码版本。详见[交付与验收记录](docs/verification/2026-10-13-delegate-delivery-status.md)和[分层验收结果](docs/verification/2026-10-14-delegate-layered-acceptance-result.md)。
 
@@ -51,14 +51,15 @@ Claude 后端使用本机已有的 srt，默认从 PATH 解析，也可用 `DELE
 
 Codex 执行可以续跑和续接：`--resumable` 起头的运行停下问用户或超时后用 `--resume` 续跑，done 之后用 `--continue` 接着派下一个任务，见[可续跑委托](plugins/delegate/README.md#可续跑委托)。插件不托管后台进程：带 `--timeout` 的长任务一律由调用方用宿主的后台模式调用，delegate 不提供后台启动、查询、取消或排队。
 
-插件不提供自动重试、第三后端或团队配额管理；不负责自动提交、推送或发布，也不保证结果正确或模型遵守全部指令。
+插件不提供自动重试、第四后端或团队配额管理；不负责自动提交、推送或发布，也不保证结果正确或模型遵守全部指令。
 
 ## 前置条件
 
 | 依赖 | 要求 |
 |---|---|
 | Claude Code | 支持插件，且可在终端运行 `claude` |
-| Codex CLI | 仅 Codex 后端需要（`/delegate:run` 与默认的 review 后端）：可在同一环境的 PATH 中运行 `codex`，使用 ChatGPT 登录 |
+| Codex CLI | 使用 Codex 作为宿主或 `--backend codex` 时需要：可在同一环境的 PATH 中运行 `codex`，使用 ChatGPT 登录 |
+| Antigravity（AGY） | 使用 AGY 作为宿主或 `--backend agy` 时需要：本机安装 AGY（`agy` CLI 可运行，可用 `DELEGATE_AGY_BIN` 指定绝对路径） |
 | Python 3、Git、Bash | 运行脚本所需；兼容 macOS 自带 Bash 3.2 |
 | 业务项目 | Git 工作区；允许已有未提交修改。`/delegate:review` 要求仓库已有提交（HEAD），尚无提交的仓库只能使用 `/delegate:run` |
 | Node.js、npm | 使用下方 npm 安装 Codex 的方式时需要 |
@@ -103,7 +104,7 @@ claude plugin marketplace add haigeerlab/delegate-plugin
 claude plugin install delegate@delegate-marketplace
 ```
 
-本仓库是一个 marketplace，内部插件名为 `delegate`；安装标识是 `delegate@delegate-marketplace`。
+本仓库是一个 marketplace，内部插件名为 `delegate`；安装标识是 `delegate@delegate-marketplace`。Antigravity（AGY）可直接安装插件目录：`agy plugin install /path/to/delegate-plugin/plugins/delegate`（或安装到 `~/.gemini/config/plugins/delegate`）。
 
 ### 3. 进入业务项目并诊断
 
@@ -155,9 +156,9 @@ Codex 0.162.1 将这四条源命令转换为 skill（0.162.1 是核对此转换�
 
 | 入口 | 作用 | 是否调用执行后端模型 |
 |---|---|---|
-| `/delegate:review` | 明确范围的只读审查，后端 codex/claude-code | 是；dry-run 除外 |
-| `/delegate:run` | 已确认任务的 Codex 通用执行 | 是 |
-| `/delegate:doctor --backend <后端>` | 无模型体检和能力说明 | 否 |
+| `/delegate:review` | 明确范围的只读审查，后端 codex/claude-code/agy/auto | 是；dry-run 除外 |
+| `/delegate:run` | 已确认任务的 Codex 或 AGY 通用执行（`--backend codex\|agy`） | 是 |
+| `/delegate:doctor --backend <后端>` | 无模型体检和能力说明（`codex` / `claude-code` / `agy`） | 否 |
 | `/delegate:help` | 读取本地参数/能力帮助 | 否 |
 | `/delegate:delegate-routing` | 宿主支持时可调用的分流判据 skill | 否 |
 
@@ -165,11 +166,13 @@ Codex 0.162.1 将这四条源命令转换为 skill（0.162.1 是核对此转换�
 
 ```text
 /delegate:review --backend claude-code --paths src/payments --model sonnet
+/delegate:review --backend agy --paths src/payments --model gemini-4-carbon-low
 /delegate:run --write 按已确认的方案修复空指针；运行相关测试并报告结果
+/delegate:run --backend agy --write 按已确认的方案修复空指针；运行相关测试并报告结果
 /delegate:run --model <模型 slug> --effort high 梳理登录链路
 ```
 
-表中从 `--resumable` 到 `--rules-file` 的执行参数只适用于 `/delegate:run` 的 Codex 后端；Claude Code 后端只做只读审查，不接受这些参数。各参数的完整用法和授权纪律见 [run 参考](plugins/delegate/references/run.md)。
+表中从 `--resumable` 到 `--rules-file` 的执行参数适用于 `/delegate:run` 的 Codex 与 AGY 后端；Claude Code 后端只做只读审查，不接受这些参数。各参数的完整用法和授权纪律见 [run 参考](plugins/delegate/references/run.md)。
 
 | 参数 | 约定 |
 |---|---|

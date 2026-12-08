@@ -36,8 +36,9 @@
 | default-model | 用户级配置 ~/.config/delegate/config.json 按后端给 review/run 设默认模型与推理强度：优先级为每次点名 > 配置 > 宿主默认；--backend auto 选中哪家用哪家的默认；续跑沿用原会话；配置错硬失败；审查报告、结果文件与 doctor 标明实际模型及来源；接口升 1.8 只增字段 | reviewer-selection, run-result, detection |
 | release-prepare | 仓库脚本 scripts/release-prepare.sh <版本> [--check] 无人值守地把发版准备做到本地发版分支上的一次提交：改版本号、从待发行说明生成发行说明、更新当前发行链接与测试数量、跑全部免费检查，输出带提交 SHA 的 JSON 汇总和必须由人执行的命令；不推送、不开 PR、不打标签、不动本机安装 | integration-interface |
 | validate-speed | 仓库免费总验证提速：scripts/validate.sh 的回归套件按核数并行跑（每套独立临时目录、输出按清单顺序整段打印、末尾列最慢套件），新增 --quick 只跑本分支改动涉及的套件、对应不上退回全量，超时类测试去掉真等待；不删测试、不改产品行为、不动 CI | release-prepare |
+| agy-backend | 新增 --backend agy 执行与审查后端：接入 Antigravity CLI（agy）实现三宿主（Claude Code / Codex / AGY）全互调的 review（plan+sandbox）与 run（只读 / --write / 续跑 / 结果文件 / 检查与授权），--backend auto 扩展至三厂商（google / openai / anthropic），release_prepare.py 同步 .antigravity-plugin/plugin.json；接口升 1.9 只增字段 | channel, detection, reviewer-selection, run-result, release-prepare |
 
-Build order: channel → detection → routing → claude-review → integration-interface → run-resume → run-timeout → write-trust → run-result → run-continue → run-longrun → run-check → run-rules → review-fingerprint → review-severity → review-recheck → review-snapshot-recheck → design-review-criteria → reviewer-selection → default-model → release-prepare → validate-speed
+Build order: channel → detection → routing → claude-review → integration-interface → run-resume → run-timeout → write-trust → run-result → run-continue → run-longrun → run-check → run-rules → review-fingerprint → review-severity → review-recheck → review-snapshot-recheck → design-review-criteria → reviewer-selection → default-model → release-prepare → validate-speed → agy-backend
 
 channel 与 detection 共用 `backend.py`，该共享代码不是独立模块依赖。routing 按显式请求结合 detection 体检，授权后使用 channel；构建顺序保留既有实施顺序，不新增运行职责。
 
