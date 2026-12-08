@@ -1,5 +1,5 @@
 # Whole CI for this repository, from autopilot-hub examples/caller-ci-standard.yml (plugin standard v1.5,
-# hub#69 4248dae) at hub baseline 9d4987b. Branch protection requires only "CI required", so jobs can be
+# hub#69 4248dae) at hub baseline 48d3774. Branch protection requires only "CI required", so jobs can be
 # added or renamed without touching the protection rule. No path filters: a filtered-out run never reports
 # and the PR would wait for it forever. The `uses:` ref and `hub_ref` must stay the same SHA; changing this
 # file or the pin is T4.
@@ -71,7 +71,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: haigeerlab/autopilot-hub
-          ref: 9d4987b5a9d8a8d84d81ef2b89685633bc7f7d74
+          ref: 48d3774e3e1244e7ab7a4d0db8848e5633694397
           path: .hub
           persist-credentials: false
       - name: claude plugin validate --strict on an exported copy
@@ -103,9 +103,9 @@ jobs:
       contents: read
       checks: write
       pull-requests: read
-    uses: haigeerlab/autopilot-hub/.github/workflows/rules.yml@9d4987b5a9d8a8d84d81ef2b89685633bc7f7d74
+    uses: haigeerlab/autopilot-hub/.github/workflows/rules.yml@48d3774e3e1244e7ab7a4d0db8848e5633694397
     with:
-      hub_ref: 9d4987b5a9d8a8d84d81ef2b89685633bc7f7d74
+      hub_ref: 48d3774e3e1244e7ab7a4d0db8848e5633694397
       # report during the shadow run; switch to enforce once the user has seen the shadow-run results.
       mode: report
 

@@ -26,7 +26,7 @@ jobs:
       pull-requests: read
       actions: read
     # Template only: replace both <HUB_SHA> placeholders with the same 40-char commit SHA.
-    uses: haigeerlab/autopilot-hub/.github/workflows/degrade.yml@9d4987b5a9d8a8d84d81ef2b89685633bc7f7d74
+    uses: haigeerlab/autopilot-hub/.github/workflows/degrade.yml@48d3774e3e1244e7ab7a4d0db8848e5633694397
     with:
-      hub_ref: 9d4987b5a9d8a8d84d81ef2b89685633bc7f7d74
+      hub_ref: 48d3774e3e1244e7ab7a4d0db8848e5633694397
       skip_main_red: true

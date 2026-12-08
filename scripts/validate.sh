@@ -156,6 +156,10 @@ if ! python3 -B "${ROOT_DIR}/scripts/tests/test-local-paths.py"; then
   fail "本机路径检查回归未通过"
 fi
 
+if ! python3 -B "${ROOT_DIR}/scripts/tests/test-autopilot-release.py"; then
+  fail "autopilot 发版入口回归未通过"
+fi
+
 if ! /bin/bash "${ROOT_DIR}/scripts/check-local-paths.sh" "${ROOT_DIR}"; then
   fail "仓库文件含本机绝对路径"
 fi
