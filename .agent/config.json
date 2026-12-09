@@ -1,7 +1,22 @@
 {
   "version": 1,
   "takeover": {
-    "preset": "autopilot",
-    "release": "prepare"
+    "design": "reviewer",
+    "merge": "auto"
+  },
+  "takeoverNarrowed": {
+    "project": {
+      "from": {
+        "preset": "autopilot",
+        "release": "prepare"
+      },
+      "to": {
+        "design": "reviewer",
+        "merge": "auto"
+      },
+      "source": "autopilot",
+      "reason": "降级 #94：autopilot 合并后 main 的主 CI 变红",
+      "at": "2026-12-09T14:41:54Z"
+    }
   }
 }
