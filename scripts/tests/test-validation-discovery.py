@@ -16,7 +16,8 @@ class DiscoveryTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
         for name in ('scripts/validate.sh', 'scripts/run_suites.py', 'scripts/check-manifests.py',
-                '.claude-plugin/marketplace.json', 'plugins/delegate/.claude-plugin/plugin.json'):
+                '.claude-plugin/marketplace.json', 'plugins/delegate/.claude-plugin/plugin.json',
+                'plugins/delegate/.antigravity-plugin/plugin.json'):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(PROJECT / name, target)
@@ -43,6 +44,7 @@ class DiscoveryTests(unittest.TestCase):
         (root / 'scripts/tests/test-run-suites.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-local-paths.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-autopilot-release.py').write_text('# fixture suite\n')
+        (root / 'scripts/tests/test-manifests.py').write_text('# fixture suite\n')
         (root / 'scripts/check-shared-sections.py').write_text('# fixture check\n')
         return root
 

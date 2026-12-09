@@ -10,8 +10,8 @@ The [adoption plan and tasks](../process/2026-10-08-adoption/plan.md) are admini
 - The authoritative Chinese capability map is [`spec/CAPABILITY-MAP.md`](../../spec/CAPABILITY-MAP.md); module contracts are `spec/<id>.md`.
 - Current plans and tasks are `tasks/<id>/plan.md` and `tasks/<id>/todo.md`. Keep modules separate; do not create root `SPEC-*.md` or shared `tasks/plan.md` files.
 - `activeModule` in `.agent/state.json` is a local pointer. An empty value selects the next module in build order and does not establish historical approval.
-- [AGENTS.md](../../AGENTS.md) supplies Codex project instructions. [CLAUDE.md](../../CLAUDE.md) supplies Claude Code instructions and imports the Chinese workflow. Machine-global configuration is not part of repository delivery.
-- Read [Contributing](../../CONTRIBUTING.en.md) and relevant specifications before changing implementation. Keep English counterparts synchronized with Chinese contracts. Preserve Bash 3.2 compatibility, run shell tests with `/bin/bash`, and use Python `-B`.
+- [AGENTS.md](../../AGENTS.md) supplies Codex project instructions. [CLAUDE.md](../../CLAUDE.md) supplies Claude Code instructions and links to this workflow on demand without inline import. Machine-global configuration is not part of repository delivery.
+- Read [Contributing](../../CONTRIBUTING.en.md) and relevant specifications before changing implementation. Keep English counterparts synchronized with Chinese contracts (`spec/usage/` internal usage notes are exempt). Preserve Bash 3.2 compatibility, run shell tests with `/bin/bash`, and use Python `-B`.
 
 ## Requirements through acceptance
 
@@ -19,7 +19,7 @@ The [adoption plan and tasks](../process/2026-10-08-adoption/plan.md) are admini
 2. After specification confirmation, write the module plan, tasks, and verification method. Mark checkpoints `gate` or `report`; an unmarked checkpoint is a `gate`.
 3. An interactive `gate` waits for explicit confirmation. A `report` records commands, results, and limits in todo and continues. File existence is not approval.
 4. Reproduce behavior defects with a regression before fixing and verifying. Do not weaken assertions or mix unrelated refactoring into the change.
-5. Record actual commands, results, unverified items, and evidence locations. The user reviews the actual diff; remote delivery requires its own specific authorization.
+5. Record actual commands, results, unverified items, and evidence locations. Low-risk PRs passing full validation and independent review follow `WORKFLOW-LITE` and [boundaries-and-auth.md](../boundaries-and-auth.md) for native auto-merge; high-risk/T4 PRs await user merge. Releases require separate authorization.
 
 Specifications cover objectives, complete commands, directory responsibilities, code style with a real excerpt, testing strategy, and Always/Ask first/Never boundaries, with explicit success criteria and open questions. Headings may be in Chinese; migrating paths alone is insufficient.
 Each task states its description, acceptance criteria, verification steps/commands, dependencies, affected files, and scope, normally limited to 1–5 files. Plans describe order, risks and mitigations, checkpoints, and open questions. Maintenance acceptance and product-clause acceptance are recorded separately.
