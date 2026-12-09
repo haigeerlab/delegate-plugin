@@ -45,7 +45,7 @@ def review_arguments(options):
         parser.add_argument(flag)
     for flag in ('--paths', '--exclude', '--spec', '--plan', '--criterion'):
         parser.add_argument(flag, action='append', default=[])
-    parser.add_argument('--profile', choices=('default', 'design'), default='default')
+    parser.add_argument('--profile', choices=('default', 'design', 'delivery'), default='default')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--include-untracked', action='store_true')
     parser.add_argument('task', nargs='?', default='只读审查指定范围，报告有证据的问题、未审范围及未验证内容。')
@@ -138,8 +138,8 @@ def review(options, defaults=None):
     context = None
     try:
         context = capture(args.context) if args.context else capture_document(scope_document(args))
-        if args.profile == 'design':
-            context['profile'] = 'design'
+        if args.profile in ('design', 'delivery'):
+            context['profile'] = args.profile
         if args.previous_report is not None:
             sha256, previous = review_recheck.load(args.previous_report)
             findings = review_recheck.blocking_set(previous)

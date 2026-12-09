@@ -425,6 +425,19 @@ class DesignPromptTests(unittest.TestCase):
         self.assertEqual(review_context.criteria_name(self.CONTEXT), 'severity-v1')
         self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='default')), 'severity-v1')
         self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='design')), 'design-v1')
+        self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='delivery')), 'delivery-v1')
+
+
+class DeliveryPromptTests(unittest.TestCase):
+    CONTEXT = SeverityPromptTests.CONTEXT
+
+    def test_delivery_profile_swaps_criteria_and_adds_instruction_before_task(self):
+        prompt = review_context.task_prompt('TASK-MARKER', dict(self.CONTEXT, profile='delivery'))
+        self.assertIn(review_context.DELIVERY_CRITERIA, prompt)
+        self.assertNotIn(review_context.SEVERITY_CRITERIA, prompt)
+        self.assertNotIn(review_context.DESIGN_CRITERIA, prompt)
+        self.assertLess(prompt.index(review_context.DELIVERY_CRITERIA), prompt.index(review_context.DELIVERY_INSTRUCTION))
+        self.assertLess(prompt.index(review_context.DELIVERY_INSTRUCTION), prompt.index('Task: TASK-MARKER'))
 
 if __name__ == '__main__':
     unittest.main()
