@@ -14,7 +14,7 @@ Claude 后端使用本机已有的 srt，默认从 PATH 解析，也可用 `DELE
 
 主会话负责需求澄清、方案判断与最终验收。Codex 后端只接受 ChatGPT 登录，目的是减少主会话携带的过程上下文；实际使用哪个账号的额度取决于 Codex 登录账号，不保证节省总费用或总 token。
 
-仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.16.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.16.0) · [文档索引](docs/README.md)
+仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.17.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.17.0) · [文档索引](docs/README.md)
 
 ## 目录
 
@@ -284,7 +284,7 @@ claude plugin install delegate@delegate-marketplace
 claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 ```
 
-已注册同名 marketplace 时，应先检查现有来源；本地加载与远程安装是替代方式，不需要同时安装两份。发行源码由 `v0.16.0` 标签固定，`main` 会继续变化。
+已注册同名 marketplace 时，应先检查现有来源；本地加载与远程安装是替代方式，不需要同时安装两份。发行源码由 `v0.17.0` 标签固定，`main` 会继续变化。
 
 ### 卸载
 
@@ -344,7 +344,7 @@ doctor 会刷新临时缓存，不修改业务文件。它只做部分中文全�
 
 v0.5.0 不注册UserPromptSubmit，不按每轮输入自动提醒或探测。SessionStart静默刷新基础条件，doctor按需报告；缓存有效期 8 小时，绑定 CLI 路径、Codex home、插件根目录与版本；未来时间、旧格式、身份变化和坏文件都会失效。缓存不保证当前认证有效，真正执行前总会重新检查登录。
 
-阅读顺序和两种语言的对应页见[文档索引](docs/README.md)。设计见 [DESIGN.md](DESIGN.md)，模块职责见[能力图](spec/CAPABILITY-MAP.md)，精确合同见[通道](spec/channel.md)、[探测](spec/detection.md)和[路由](spec/routing.md)规格。发行变化见 [v0.16.0](docs/releases/v0.16.0.md)、[v0.15.0](docs/releases/v0.15.0.md)、[v0.14.0](docs/releases/v0.14.0.md)、[v0.13.2](docs/releases/v0.13.2.md)、[v0.13.1](docs/releases/v0.13.1.md)、[v0.13.0](docs/releases/v0.13.0.md)、[v0.12.6](docs/releases/v0.12.6.md)、[v0.12.5](docs/releases/v0.12.5.md)、[v0.12.4](docs/releases/v0.12.4.md)、[v0.12.3](docs/releases/v0.12.3.md)、[v0.12.2](docs/releases/v0.12.2.md)、[v0.12.1](docs/releases/v0.12.1.md)、[v0.12.0](docs/releases/v0.12.0.md)、[v0.11.0](docs/releases/v0.11.0.md)、[v0.10.0](docs/releases/v0.10.0.md)、[v0.9.0](docs/releases/v0.9.0.md)、[v0.8.6](docs/releases/v0.8.6.md)、[v0.8.5](docs/releases/v0.8.5.md)、[v0.8.4](docs/releases/v0.8.4.md)、[v0.8.3](docs/releases/v0.8.3.md)、[v0.8.2](docs/releases/v0.8.2.md)、[v0.8.1](docs/releases/v0.8.1.md)、[v0.8.0](docs/releases/v0.8.0.md)、[v0.7.1](docs/releases/v0.7.1.md)、[v0.7.0](docs/releases/v0.7.0.md)、[v0.6.0](docs/releases/v0.6.0.md)、[v0.5.3](docs/releases/v0.5.3.md)、[v0.5.2](docs/releases/v0.5.2.md)、[v0.5.1](docs/releases/v0.5.1.md) 与 [v0.5.0](docs/releases/v0.5.0.md)，后续修改见[未发布记录](docs/releases/unreleased.md)。
+阅读顺序和两种语言的对应页见[文档索引](docs/README.md)。设计见 [DESIGN.md](DESIGN.md)，模块职责见[能力图](spec/CAPABILITY-MAP.md)，精确合同见[通道](spec/channel.md)、[探测](spec/detection.md)和[路由](spec/routing.md)规格。发行变化见 [v0.17.0](docs/releases/v0.17.0.md)、[v0.16.0](docs/releases/v0.16.0.md)、[v0.15.0](docs/releases/v0.15.0.md)、[v0.14.0](docs/releases/v0.14.0.md)、[v0.13.2](docs/releases/v0.13.2.md)、[v0.13.1](docs/releases/v0.13.1.md)、[v0.13.0](docs/releases/v0.13.0.md)、[v0.12.6](docs/releases/v0.12.6.md)、[v0.12.5](docs/releases/v0.12.5.md)、[v0.12.4](docs/releases/v0.12.4.md)、[v0.12.3](docs/releases/v0.12.3.md)、[v0.12.2](docs/releases/v0.12.2.md)、[v0.12.1](docs/releases/v0.12.1.md)、[v0.12.0](docs/releases/v0.12.0.md)、[v0.11.0](docs/releases/v0.11.0.md)、[v0.10.0](docs/releases/v0.10.0.md)、[v0.9.0](docs/releases/v0.9.0.md)、[v0.8.6](docs/releases/v0.8.6.md)、[v0.8.5](docs/releases/v0.8.5.md)、[v0.8.4](docs/releases/v0.8.4.md)、[v0.8.3](docs/releases/v0.8.3.md)、[v0.8.2](docs/releases/v0.8.2.md)、[v0.8.1](docs/releases/v0.8.1.md)、[v0.8.0](docs/releases/v0.8.0.md)、[v0.7.1](docs/releases/v0.7.1.md)、[v0.7.0](docs/releases/v0.7.0.md)、[v0.6.0](docs/releases/v0.6.0.md)、[v0.5.3](docs/releases/v0.5.3.md)、[v0.5.2](docs/releases/v0.5.2.md)、[v0.5.1](docs/releases/v0.5.1.md) 与 [v0.5.0](docs/releases/v0.5.0.md)，后续修改见[未发布记录](docs/releases/unreleased.md)。
 
 ## 开发、贡献与反馈
 
