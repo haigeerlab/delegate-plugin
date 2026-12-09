@@ -10,8 +10,8 @@
 - 中文能力图是 [`spec/CAPABILITY-MAP.md`](../spec/CAPABILITY-MAP.md)，模块合同在 `spec/<id>.md`。
 - 当前计划与任务分别是 `tasks/<id>/plan.md`、`tasks/<id>/todo.md`。每个模块使用自己的文件，不建根目录 `SPEC-*.md` 或共享 `tasks/plan.md`。
 - `.agent/state.json` 的 `activeModule` 是本地指针；空值按能力图构建顺序选下一项，不表示历史已批准。
-- [AGENTS.md](../AGENTS.md) 提供 Codex 项目约定；[CLAUDE.md](../CLAUDE.md) 提供 Claude Code 项目约定并导入本页。本机全局配置不是仓库交付的一部分。
-- 修改实现前阅读 [贡献指南](../CONTRIBUTING.md) 和相关规格；中文合同修改时同步英文对应页。Bash 保持 3.2 兼容，测试用 `/bin/bash`；Python 用 `-B`。
+- [AGENTS.md](../AGENTS.md) 提供 Codex 项目约定；[CLAUDE.md](../CLAUDE.md) 提供 Claude Code 项目约定（按需链接本页，不默认常驻内联）。本机全局配置不是仓库交付的一部分。
+- 修改实现前阅读 [贡献指南](../CONTRIBUTING.md) 和相关规格；中文合同修改时同步英文对应页（`spec/usage/` 内部使用示例豁免双语）。Bash 保持 3.2 兼容，测试用 `/bin/bash`；Python 用 `-B`。
 
 ## 从需求到验收
 
@@ -19,7 +19,7 @@
 2. 规格确认后写模块计划、任务和验证方法。计划的检查点标 `gate` 或 `report`；未标注按 `gate`。
 3. `gate` 在交互会话中等待明确确认；`report` 把命令、结果和限制记入 todo 后继续。不能把文件存在当作批准。
 4. 行为修复先证明回归测试能复现，再修复和复验；不削弱断言，不混入无关重构。
-5. 验证后记录具体命令、结果、未验证项和证据位置；用户审阅实际 diff。远端交付另按已取得的具体授权执行。
+5. 验证后记录具体命令、结果、未验证项和证据位置；低风险 PR 在通过全量测试与独立红线终检后按 `WORKFLOW-LITE` 与 [职责边界与授权](boundaries-and-auth.md) 执行原生自动合并，高风险/T4 PR 交用户审阅合并。远端发布另按已取得的具体授权执行。
 
 Spec 覆盖目标、完整命令、目录职责、代码风格（真实示例）、测试策略和 Always/Ask first/Never 三级边界；成功条件与开放问题明确。标题可以中文表达，不能只迁移路径。
 每个 task 写明描述、验收条件、验证步骤/命令、依赖、涉及文件和规模；通常拆到 1–5 个文件。Plan 说明顺序、风险与缓解、检查点及开放问题。维护任务验收和产品条款验收分别记录。

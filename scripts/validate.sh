@@ -64,6 +64,7 @@ path = sys.argv[1]
 text = open(path, "rb").read()
 bare_variable_before_multibyte = re.compile(rb'\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7f]')
 grep_quiet_pipeline = re.compile(rb'\|\s*(?:[A-Za-z0-9_./-]+\s+)*grep\s+-q(?:\s|$)')
+bash4_only = re.compile(rb'^\s*(?:declare\s+-[a-zA-Z]*A|readarray\b|mapfile\b)')
 
 for line_number, line in enumerate(text.splitlines(), 1):
     if bare_variable_before_multibyte.search(line):
@@ -71,6 +72,10 @@ for line_number, line in enumerate(text.splitlines(), 1):
         sys.exit(1)
     if grep_quiet_pipeline.search(line):
         sys.stderr.write("%s:%d: grep -q in a pipeline is forbidden\n" % (path, line_number))
+        sys.exit(1)
+    stripped = line.lstrip()
+    if not stripped.startswith(b'#') and bash4_only.search(line):
+        sys.stderr.write("%s:%d: Bash 4+ construct is forbidden (macOS uses Bash 3.2)\n" % (path, line_number))
         sys.exit(1)
 PY
   then
@@ -118,6 +123,29 @@ if ! python3 -B "${ROOT_DIR}/scripts/check-shared-sections.py" "${ROOT_DIR}"; th
   fail "CLAUDE.md 与 AGENTS.md 的共享段不一致"
 fi
 
+if ! python3 -B - "${ROOT_DIR}" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+skills = sorted((root / "plugins" / "delegate" / "skills").glob("*/SKILL.md"))
+for skill in skills:
+    text = skill.read_text(encoding="utf-8")
+    match = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", text, re.S)
+    if not match:
+        sys.stderr.write("frontmatter: %s 缺少有效 YAML frontmatter\n" % skill.relative_to(root))
+        sys.exit(1)
+    header = match.group(1)
+    for key in ("name", "description"):
+        if not re.search(r"^%s:\s*\S" % key, header, re.MULTILINE):
+            sys.stderr.write("frontmatter: %s 缺少必填字段 %s\n" % (skill.relative_to(root), key))
+            sys.exit(1)
+PY
+then
+  fail "Skill frontmatter 基础校验未通过"
+fi
+
 if ! /bin/bash "${ROOT_DIR}/evals/propose-not-auto.sh" --selftest; then
   fail "propose-not-auto 自检未通过"
 fi
@@ -158,6 +186,10 @@ fi
 
 if ! python3 -B "${ROOT_DIR}/scripts/tests/test-autopilot-release.py"; then
   fail "autopilot 发版入口回归未通过"
+fi
+
+if ! python3 -B "${ROOT_DIR}/scripts/tests/test-manifests.py"; then
+  fail "清单多宿主一致性回归未通过"
 fi
 
 if ! /bin/bash "${ROOT_DIR}/scripts/check-local-paths.sh" "${ROOT_DIR}"; then

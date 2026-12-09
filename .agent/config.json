@@ -1,7 +1,4 @@
 {
   "version": 1,
-  "takeover": {
-    "preset": "autopilot",
-    "release": "prepare"
-  }
+  "workflow": "lite"
 }

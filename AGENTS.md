@@ -1,12 +1,11 @@
 # delegate 开发约定
 
 - 先读 `docs/development-workflow.md`、`CONTRIBUTING.md` 和涉及模块的 `spec/<id>.md`。
-- 当前中文合同在 `spec/`，英文对应页在 `docs/en/`；行为或合同修改须同步两版。
+- 当前中文合同在 `spec/`，英文对应页在 `docs/en/`（`spec/usage/` 内部使用示例豁免双语）；行为或合同修改须同步两版。
 - 保持 Bash 3.2 兼容；用 `/bin/bash` 执行 shell 测试，Python 用 `-B` 避免向源码目录写缓存。
-- 全量检查：`PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh`，CI、Codex 审查和 autopilot 都调用这一个入口。快检查：`PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh --quick`，只跑本分支改动涉及的测试，改动对应不上测试时退回全量。日常做 task 时跑快检查，全量留给合并前和 CI。需要原生清单核验时运行 `claude plugin validate .` 和 `claude plugin validate ./plugins/delegate`。
-- 付费 live 验证、委托给其他执行器、提交、推送及发布分别需要相应授权；当前约定不提供这些授权。
+- 全量检查：`PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh`；快检查：`PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh --quick`。
+- 付费 live 验证、委托给其他执行器、提交、推送及发布分别需要相应授权；非交互 `codex exec` 不等待人回复，只完成已授权范围。
 - 归档 `.md.txt` 是原始证据，不是当前任务；不要修改其内容或追认旧勾选。`DONE` 不代表历史人工批准或远端交付。
-- 交互式阶段按下方约定确认；非交互 `codex exec` 不等待人回复，只完成已授权范围，缺少授权的动作跳过并报告。
 
 <!-- shared:begin -->
 ## 提交信息与 PR 语言
@@ -14,37 +13,11 @@
 - 本项目的提交信息、PR 标题和 PR 描述一律用中文，写清楚改了什么、为什么改，不能全英文。
 - 文件路径、命令、代码标识符（函数名、变量名、配置项）和 `fix:`、`feat:`、`docs:`、`chore:` 等前缀保持原样，不翻译。
 - 末尾自动附加的署名行（如 `Co-Authored-By`、`Signed-off-by`）保持原样。
-- 代码和代码注释仍按仓库原有语言，不因本规则改动。
-- 已有的英文提交历史不改。
+- 代码和代码注释仍按仓库原有语言，不因本规则改动；已有的英文提交历史不改。
 - 例外：给不归本团队的外部开源项目提 PR 时，须先询问用户，再跟随对方仓库的语言。
 
-## 合并（规范 F3）
+## 合并（`WORKFLOW-LITE` + 规范 F3）
 
-合并方式：按插件开发规范 F3（v1.8）和[docs/boundaries-and-auth.md](docs/boundaries-and-auth.md)。
-
-## autopilot 授权与职责边界
-
-本仓库的自动驾驶长期授权与完整职责边界正文见 [docs/boundaries-and-auth.md](docs/boundaries-and-auth.md)（未获得额外授权时仍按上方「先问」红线执行）。
-
+- 已通过本机全量测试与槽位 3 独立只读红线终检（0 阻断）、不改 `.github/` / 权限 / 密钥 / 发版版本号的低风险 PR，开完 PR 直接执行 `gh pr merge <PR#> --auto --squash --delete-branch`（CI 已绿则直接 `--squash --delete-branch`）。
+- 高风险 / T4 PR 与详细授权边界见 [docs/boundaries-and-auth.md](docs/boundaries-and-auth.md)。
 <!-- shared:end -->
-
-<!-- BEGIN:spec-guard-codex-convention -->
-## Spec Guard 项目约定
-
-> 由 `setup-convention local --host=codex` 生成。
-
-- 能力图：`spec/CAPABILITY-MAP.md`；模块 spec：`spec/<module-id>.md`
-- 每个模块隔离使用 `tasks/<module-id>/plan.md` 和 `tasks/<module-id>/todo.md`
-- 活跃模块在 `.agent/state.json` 的 `activeModule`；不要共用 `tasks/plan.md`
-- 若项目已启用 Local 事项账本，确认要实现的需求或修复在动代码前先用 `spec-guard:ticket`
-  查重并取得事项 ID；探索和无需追踪的小操作例外
-- 项目级审查按 `spec-guard:spec-guard-ops` 的共享检查点规则限定批次、收束发现并交接缺陷；
-  审查完成后的“继续”推进已预告的问题处理步骤，不重新泛扫
-- 明确选用 GitHub/GitLab 普通 Issue 时，用 `spec-guard:hosted-ticket-workflow` 逐项查重、授权写入与交付对账；
-  Local 事项仍走 `spec-guard:ticket`，不凭 Git remote 改目标
-- 阶段交接或停止时，加载 `spec-guard:spec-guard-ops` 的共享检查点规则，预告已授权下一步。
-- Plan 的检查点标 `gate`（停下等确认）或 `report`（记入 todo 后继续），未标注按 `gate`；按需求批量前置审与
-  UI 自验按 `spec-guard:spec-guard-ops` 的共享检查点规则
-- 产物语言与评审节奏以 `.agent/config.json` 为准（`spec-guard-ops` 的 config 一节，Claude 侧 `/spec-guard:config`）；
-  新写的 spec、plan、todo 正文用配置的产物语言，结构关键字不变
-<!-- END:spec-guard-codex-convention -->
