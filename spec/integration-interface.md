@@ -69,6 +69,7 @@ docs/releases/unreleased.md                → 记一条待发行说明
 - 接口 1.7 起 `review` 下新增 `profiles`：`--profile design` 用判据 `design-v1` 审技术方案，没有参考文件行号证据的阻断与第二轮新发现改记为建议并在该条加 `downgraded`；报告顶层新增 `criteria`，复审时两轮必须相同。合同见 [design-review-criteria](design-review-criteria.md)；报告 `schema_version` 仍为 `1`。
 - 接口 1.7 起 `review` 下另新增 `reviewer`（`--backend auto` 与 `--author-host`），`doctor` 下新增 `reviewers`（`--reviewers [--json]`）；报告顶层新增 `reviewer`，只有 `reviewer.selection == "none"` 的「未审」报告里 `backend` 为 `null`，其余仍只取 `codex`／`claude-code`。合同见 [reviewer-selection](reviewer-selection.md)。
 - 接口 1.8 起顶层新增 `defaults`：用户级配置 `${XDG_CONFIG_HOME:-~/.config}/delegate/config.json`（`delegate.config/v1`）按后端给默认模型与推理档，优先级为点名 > 配置 > 宿主默认；报告顶层新增稳定字段 `model_source`（`explicit`／`config`／`host_default`），诊断字段 `requested_model` 改为 delegate 实际传给后端的模型；run 结果文件新增 `modelSource`、`effortSource`（另有 `resumed`）。配置文件存在但无效时 review／run 退出 64，stderr 为一行 `delegate: invalid config …`。合同见 [default-model](default-model.md)；报告 `schema_version` 与结果文件 `schema` 仍为 `1`。
+- 接口 1.10 起 `review.profiles` 新增 `"delivery"`（`--profile delivery` / 准则 `delivery-v1`），聚焦安全/兼容/公共核心高内聚与测试契约四项红线终审。
 
 ## 审查报告合同（`schemaVersion: 1`）
 
