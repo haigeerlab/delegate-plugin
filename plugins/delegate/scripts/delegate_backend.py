@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 from delegate_capabilities import BACKENDS
-from delegate_defaults import AGY_EFFORTS, EFFORTS, EFFORTS_BY_BACKEND, resolve
+from delegate_defaults import EFFORTS, EFFORTS_BY_BACKEND, resolve
 from delegate_model import model_error
 
 SCRIPTS = Path(__file__).resolve().parent

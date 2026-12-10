@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ISSUE_COUNT=0
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${0}")" 2>/dev/null && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${0}")" 2>/dev/null && pwd)"
 
 printf '安装与登录\n'
 if [ -n "${SCRIPT_DIR}" ]; then

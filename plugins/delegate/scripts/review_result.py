@@ -6,7 +6,7 @@ import re
 
 from claude_review import unique_object
 from review_context import criteria_name, selected
-from review_init import ResultError, init_error, init_valid, read_init
+from review_init import ResultError, init_error as init_error, init_valid as init_valid, read_init
 from review_recheck import STATUSES as RECHECK_STATUSES
 
 CLAUDE_LOGIN_REFRESH_HINT = ('delegate: Claude 登录令牌可能已过期：请在沙箱外的终端运行一次 `claude`'

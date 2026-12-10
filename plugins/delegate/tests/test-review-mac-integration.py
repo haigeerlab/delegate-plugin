@@ -2,7 +2,6 @@
 """Opt-in actual Mac public path using a fixed synthetic CLI, never a model."""
 import argparse
 import json
-import os
 from pathlib import Path
 import signal
 import subprocess

@@ -155,7 +155,7 @@ def review(options, defaults=None):
         else:
             context['reviewer'] = reviewer_select.describe(args.backend, args.author_host, 'explicit')
         if args.dry_run:
-            from review_execution import CODEX_PROMPT_LIMIT, codex_prompt, deadline
+            from review_execution import CODEX_PROMPT_LIMIT, deadline
             # The backend is final here, so the preview shows what the run would pass (spec/default-model.md E6).
             args.model, model_source, args.effort, _ = delegate_defaults.resolve(
                 args.backend, args.model, args.effort, defaults or {})

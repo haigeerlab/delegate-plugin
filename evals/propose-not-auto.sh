@@ -2,8 +2,8 @@
 
 set -u
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(CDPATH='' cd -- "${SCRIPT_DIR}/.." && pwd)"
 ROUTE_SCRIPT="${ROOT_DIR}/plugins/delegate/hooks/route.sh"
 STUB_CODEX="${ROOT_DIR}/plugins/delegate/tests/stub-codex"
 

@@ -2,7 +2,7 @@
 
 set -u
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 EXEC_SCRIPT="${SCRIPT_DIR}/../scripts/codex-exec.sh"
 ORIGINAL_PATH="${PATH}"
 LIVE_MODE=0

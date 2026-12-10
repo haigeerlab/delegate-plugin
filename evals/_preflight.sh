@@ -1,7 +1,7 @@
 #!/bin/bash
 
 set -u
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="${SCRIPT_DIR}/../plugins/delegate"
 
 # Live evals explicitly load this directory with --plugin-dir. Installed versions
