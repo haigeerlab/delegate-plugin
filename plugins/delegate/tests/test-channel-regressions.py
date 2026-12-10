@@ -114,6 +114,7 @@ class ChannelRegressionTests(unittest.TestCase):
             [str(self.script), *args], cwd=cwd or self.repo, env=run_env,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             start_new_session=True,
+            preexec_fn=lambda: signal.signal(signal.SIGHUP, signal.SIG_DFL),
         )
         try:
             out, err = proc.communicate(timeout=timeout)
@@ -259,7 +260,8 @@ class ChannelRegressionTests(unittest.TestCase):
                             "STUB_CHILD_DELAY": "2.5"})
                 proc = subprocess.Popen([str(self.script), "signal"], cwd=self.repo, env=env,
                                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                        start_new_session=True)
+                                        start_new_session=True,
+                                        preexec_fn=lambda: signal.signal(signal.SIGHUP, signal.SIG_DFL))
                 try:
                     if not self.wait_for_path(child_pid, timeout=20):
                         self.fail("fake codex child did not start")

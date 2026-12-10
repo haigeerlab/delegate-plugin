@@ -4,6 +4,6 @@
   "license": "MIT",
   "description": "通过 Codex、Claude Code 或 Antigravity（AGY）执行明确范围的只读审查；保留 Codex / AGY 通用委托和显式写入，不自动派活。",
   "author": {
-    "name": "yizhongkaimail-collab"
+    "name": "haigeerlab"
   }
 }

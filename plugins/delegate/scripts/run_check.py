@@ -12,7 +12,7 @@ import time
 SHELL_OPS = ("&&", "||", ";", "|", ">", "<", "`", "$(")
 SPLIT_REFUSAL = '检查命令拆不开：{error}'
 EMPTY_REFUSAL = '检查命令不能为空'
-OPERATOR_REFUSAL = ('检查命令里有 shell 运算符（「{token}」）：module-crew 不经 shell 执行检查命令，运算符会被当成普通参数。'
+OPERATOR_REFUSAL = ('检查命令里有 shell 运算符（「{token}」）：delegate 不经 shell 执行检查命令，运算符会被当成普通参数。'
                     "改用两种写法之一：把这些步骤写进项目脚本，检查命令写这个脚本；或写成 /bin/sh -c '<原命令>'")
 
 

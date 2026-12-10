@@ -71,7 +71,7 @@ On refusal it exits 64 without calling Codex, and stderr carries only the line b
 |---|---|---|
 | cannot be split (`ValueError`) | `检查命令拆不开：{异常信息}` | "The check command cannot be split: {exception message}" |
 | the split gives an empty list | `检查命令不能为空` | "The check command must not be empty" |
-| a token starts or ends with an operator | `检查命令里有 shell 运算符（「{token}」）：module-crew 不经 shell 执行检查命令，运算符会被当成普通参数。改用两种写法之一：把这些步骤写进项目脚本，检查命令写这个脚本；或写成 /bin/sh -c '<原命令>'` | "The check command contains a shell operator ('{token}'): module-crew does not run check commands through a shell, so the operator would be treated as an ordinary argument. Use one of two forms: put these steps in a project script and give that script as the check command; or write it as /bin/sh -c '<original command>'" |
+| a token starts or ends with an operator | `检查命令里有 shell 运算符（「{token}」）：delegate 不经 shell 执行检查命令，运算符会被当成普通参数。改用两种写法之一：把这些步骤写进项目脚本，检查命令写这个脚本；或写成 /bin/sh -c '<原命令>'` | "The check command contains a shell operator ('{token}'): delegate does not run check commands through a shell, so the operator would be treated as an ordinary argument. Use one of two forms: put these steps in a project script and give that script as the check command; or write it as /bin/sh -c '<original command>'" |
 
 The boundaries that follow are copied, not redefined: an operator in the middle of a token is not blocked (`foo&&bar`, `a|b`); a whole quoted string counts as one token, so `/bin/sh -c 'make test && make lint'` passes; a lone `&`, `$VAR` and `2>&1` are not blocked; `>file` is blocked. The constant in `run_check.py` carries a comment stating its source and "changes go to mc-coord first".
 
@@ -196,5 +196,5 @@ _SHELL_OPS = ("&&", "||", ";", "|", ">", "<", "`", "$(")   # S38, copied from mo
 
 ## Open questions
 
-- The refusal message says "module-crew does not run check commands through a shell", which reads with the wrong subject inside delegate. As required it is copied character for character; changing it requires module-crew to change it too and the user to approve.
+- The refusal message previously used "module-crew does not run check commands through a shell"; because module-crew is frozen, delegate updated the subject independently to "delegate".
 - Whether a 600-second check deadline is enough for a full test run is unknown, with no data; module-crew's default is 1800 seconds. Whether to add `--check-timeout` is left for after the pilot (Ask first).

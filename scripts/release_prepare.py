@@ -15,6 +15,7 @@ SCHEMA = 'delegate.release-prepare/v1'
 CHECK_NAMES = ('validate', 'plugin-validate-marketplace', 'plugin-validate-plugin', 'diff-check', 'verify-artifacts')
 VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
 PLUGIN_JSON = 'plugins/delegate/.claude-plugin/plugin.json'
+CODEX_PLUGIN_JSON = 'plugins/delegate/.codex-plugin/plugin.json'
 AGY_PLUGIN_JSON = 'plugins/delegate/.antigravity-plugin/plugin.json'
 INTERFACE_JSON = 'plugins/delegate/interface.json'
 NOTES = {'zh': 'docs/releases/unreleased.md', 'en': 'docs/en/releases/unreleased.md'}
@@ -99,7 +100,7 @@ def check_anchors(texts, old):
 
 
 def read_texts(repo):
-    names = set(anchors('0.0.0')) | {PLUGIN_JSON, AGY_PLUGIN_JSON, INTERFACE_JSON}
+    names = set(anchors('0.0.0')) | {PLUGIN_JSON, CODEX_PLUGIN_JSON, AGY_PLUGIN_JSON, INTERFACE_JSON}
     texts = {}
     for name in names:
         try:
@@ -178,6 +179,7 @@ def render(texts, old, new, python, suites):
         out[NOTES[language]] = folded
     o, n = 'v' + old, 'v' + new
     out[PLUGIN_JSON] = sub_once(r'"version": "%s"' % re.escape(old), '"version": "%s"' % new, texts[PLUGIN_JSON])
+    out[CODEX_PLUGIN_JSON] = sub_once(r'"version": "%s"' % re.escape(old), '"version": "%s"' % new, texts[CODEX_PLUGIN_JSON])
     out[AGY_PLUGIN_JSON] = sub_once(r'"version": "%s"' % re.escape(old), '"version": "%s"' % new, texts[AGY_PLUGIN_JSON])
     patterns = anchors(old)
     readme = texts['README.md']
@@ -304,7 +306,7 @@ def human_steps(new):
 
 
 def read_texts_at(repo, commit):
-    names = set(anchors('0.0.0')) | {PLUGIN_JSON, AGY_PLUGIN_JSON, INTERFACE_JSON}
+    names = set(anchors('0.0.0')) | {PLUGIN_JSON, CODEX_PLUGIN_JSON, AGY_PLUGIN_JSON, INTERFACE_JSON}
     return {name: git(repo, 'show', '%s:%s' % (commit, name)) + '\n' for name in names}
 
 

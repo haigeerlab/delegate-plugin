@@ -15,6 +15,7 @@ VERSION_RE = re.compile(r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
 SHA_RE = re.compile(r'^(?:[0-9a-f]{40}|[0-9a-f]{64})$', re.IGNORECASE | re.ASCII)
 
 CLAUDE_MANIFEST = Path('plugins/delegate/.claude-plugin/plugin.json')
+CODEX_MANIFEST = Path('plugins/delegate/.codex-plugin/plugin.json')
 AGY_MANIFEST = Path('plugins/delegate/.antigravity-plugin/plugin.json')
 INTERFACE_JSON = Path('plugins/delegate/interface.json')
 
@@ -74,6 +75,10 @@ def validate_pinned(repo):
     claude_data = read_json(repo / CLAUDE_MANIFEST, str(CLAUDE_MANIFEST))
     if claude_data.get('version') != version:
         raise ReleaseError(f'{CLAUDE_MANIFEST} version {claude_data.get("version")!r} != {version!r}')
+
+    codex_data = read_json(repo / CODEX_MANIFEST, str(CODEX_MANIFEST))
+    if codex_data.get('version') != version:
+        raise ReleaseError(f'{CODEX_MANIFEST} version {codex_data.get("version")!r} != {version!r}')
 
     agy_data = read_json(repo / AGY_MANIFEST, str(AGY_MANIFEST))
     if agy_data.get('version') != version:

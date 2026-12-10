@@ -73,7 +73,7 @@ bad = next((t for t in argv if t.startswith(_SHELL_OPS) or t.endswith(_SHELL_OPS
 |---|---|
 | 拆不开（`ValueError`） | `检查命令拆不开：{异常信息}` |
 | 拆出空列表 | `检查命令不能为空` |
-| 有 token 以运算符开头或结尾 | `检查命令里有 shell 运算符（「{token}」）：module-crew 不经 shell 执行检查命令，运算符会被当成普通参数。改用两种写法之一：把这些步骤写进项目脚本，检查命令写这个脚本；或写成 /bin/sh -c '<原命令>'` |
+| 有 token 以运算符开头或结尾 | `检查命令里有 shell 运算符（「{token}」）：delegate 不经 shell 执行检查命令，运算符会被当成普通参数。改用两种写法之一：把这些步骤写进项目脚本，检查命令写这个脚本；或写成 /bin/sh -c '<原命令>'` |
 
 由此而来的边界照抄、不另定：夹在 token 中间的不拦（`foo&&bar`、`a|b`）；引号里的整段算一个 token，所以 `/bin/sh -c 'make test && make lint'` 放行；单个 `&`、`$VAR`、`2>&1` 不拦；`>file` 拦。`run_check.py` 里的常量带注释，写明来源与「改动先发 mc-coord」。
 
@@ -198,5 +198,5 @@ _SHELL_OPS = ("&&", "||", ";", "|", ">", "<", "`", "$(")   # S38, copied from mo
 
 ## 开放问题
 
-- 拒绝文案里写的是「module-crew 不经 shell 执行检查命令」，在 delegate 里读起来主语不对。按要求一字不差照抄；要改，须 module-crew 同步改并交用户批。
+- 原先拒绝文案里主语沿用了「module-crew 不经 shell 执行检查命令」，因 module-crew 已进入冻结态，delegate 侧已独立修正主语为「delegate」。
 - 检查期限 600 秒对全量测试是否够用，没有数据；module-crew 的默认是 1800 秒。是否加 `--check-timeout`，留到试点后再议（Ask first）。

@@ -20,11 +20,13 @@ class ManifestCheckTests(unittest.TestCase):
         for rel in (
             ".claude-plugin/marketplace.json",
             "plugins/delegate/.claude-plugin/plugin.json",
+            "plugins/delegate/.codex-plugin/plugin.json",
             "plugins/delegate/.antigravity-plugin/plugin.json",
         ):
             dst = root / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, dst)
+        (root / "plugins/delegate/skills").mkdir(parents=True, exist_ok=True)
         return root
 
     def _run(self, root):
@@ -53,6 +55,13 @@ class ManifestCheckTests(unittest.TestCase):
         res = self._run(root)
         self.assertEqual(res.returncode, 1)
         self.assertIn("version", res.stderr)
+
+    def test_missing_codex_manifest_fails(self):
+        root = self._fixture()
+        (root / "plugins/delegate/.codex-plugin/plugin.json").unlink()
+        res = self._run(root)
+        self.assertEqual(res.returncode, 1)
+        self.assertIn(".codex-plugin/plugin.json", res.stderr)
 
     def test_unknown_agy_field_fails(self):
         root = self._fixture()

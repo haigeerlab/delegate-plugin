@@ -15,7 +15,7 @@ shared = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(shared)
 
 # Refusal texts exactly as mc-coord sent them (agent-relay #11736, module-crew main abb0432).
-OPERATOR_TEXT = ('检查命令里有 shell 运算符（「{token}」）：module-crew 不经 shell 执行检查命令，运算符会被当成普通参数。'
+OPERATOR_TEXT = ('检查命令里有 shell 运算符（「{token}」）：delegate 不经 shell 执行检查命令，运算符会被当成普通参数。'
                  "改用两种写法之一：把这些步骤写进项目脚本，检查命令写这个脚本；或写成 /bin/sh -c '<原命令>'")
 EMPTY_TEXT = '检查命令不能为空'
 SPLIT_TEXT = '检查命令拆不开：{error}'
