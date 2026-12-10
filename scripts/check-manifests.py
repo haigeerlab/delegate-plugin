@@ -57,6 +57,23 @@ def check_manifests(root):
                     if pj.get("name") != entry.get("name"):
                         problems.append("%s 的 name 与 plugin.json 的 name 不一致" % where)
 
+                codex = os.path.join(root, entry["source"], ".codex-plugin", "plugin.json")
+                if not os.path.isfile(codex):
+                    problems.append("%s 缺少 .codex-plugin/plugin.json" % where)
+                else:
+                    with open(codex, encoding="utf-8") as fh:
+                        cj = json.load(fh)
+                    for key in ("name", "version", "description", "skills"):
+                        need(cj, key, entry["source"] + "/.codex-plugin/plugin.json", str)
+                    skills_dir = cj.get("skills")
+                    if isinstance(skills_dir, str) and skills_dir.strip():
+                        if not os.path.isdir(os.path.join(root, entry["source"], skills_dir)):
+                            problems.append("%s/.codex-plugin/plugin.json 的 skills 目录不存在" % entry["source"])
+                    if pj is not None:
+                        for key in ("name", "version", "description"):
+                            if cj.get(key) != pj.get(key):
+                                problems.append("%s/.codex-plugin/plugin.json 的 %s 与 Claude 清单不一致" % (entry["source"], key))
+
                 agy = os.path.join(root, entry["source"], ".antigravity-plugin", "plugin.json")
                 if not os.path.isfile(agy):
                     problems.append("%s 缺少 .antigravity-plugin/plugin.json" % where)

@@ -17,10 +17,11 @@ class DiscoveryTests(unittest.TestCase):
         root = Path(temporary.name)
         for name in ('scripts/validate.sh', 'scripts/run_suites.py', 'scripts/check-manifests.py',
                 '.claude-plugin/marketplace.json', 'plugins/delegate/.claude-plugin/plugin.json',
-                'plugins/delegate/.antigravity-plugin/plugin.json'):
+                'plugins/delegate/.codex-plugin/plugin.json', 'plugins/delegate/.antigravity-plugin/plugin.json'):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(PROJECT / name, target)
+        (root / 'plugins/delegate/skills').mkdir(parents=True, exist_ok=True)
         # Test file discovery, not the product suites: no CLI/model dependency
         # or recursive invocation of this test is allowed in the fixture.
         for name in ('evals/_preflight.sh', 'evals/propose-not-auto.sh', 'evals/routing-fitness.sh',

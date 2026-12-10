@@ -75,6 +75,12 @@ class AutopilotReleaseTests(unittest.TestCase):
             'version': version,
             'description': 'fixture',
         }) + '\n')
+        self._write('plugins/delegate/.codex-plugin/plugin.json', json.dumps({
+            'name': 'delegate',
+            'version': version,
+            'description': 'fixture',
+            'skills': './skills/',
+        }) + '\n')
         self._write('plugins/delegate/.antigravity-plugin/plugin.json', json.dumps({
             'name': 'delegate',
             'displayName': 'Delegate',
@@ -229,8 +235,15 @@ class AutopilotReleaseTests(unittest.TestCase):
         res = self._run('prepare', {'AUTOPILOT_RELEASE_VERSION': '0.15.0', 'AUTOPILOT_RELEASE_TARGET': self.target})
         self.assertNotEqual(res.returncode, 0)
 
-        # Fix claude, break agy manifest
+        # Fix claude, break codex manifest
         self._write('plugins/delegate/.claude-plugin/plugin.json', json.dumps({'name': 'delegate', 'version': '0.15.0'}) + '\n')
+        self._write('plugins/delegate/.codex-plugin/plugin.json', json.dumps({'name': 'delegate', 'version': '0.14.0'}) + '\n')
+        self._commit_all('codex version mismatch')
+        res = self._run('prepare', {'AUTOPILOT_RELEASE_VERSION': '0.15.0', 'AUTOPILOT_RELEASE_TARGET': self.target})
+        self.assertNotEqual(res.returncode, 0)
+
+        # Fix codex, break agy manifest
+        self._write('plugins/delegate/.codex-plugin/plugin.json', json.dumps({'name': 'delegate', 'version': '0.15.0'}) + '\n')
         self._write('plugins/delegate/.antigravity-plugin/plugin.json', json.dumps({'name': 'delegate', 'version': '0.14.0'}) + '\n')
         self._commit_all('agy version mismatch')
         res = self._run('prepare', {'AUTOPILOT_RELEASE_VERSION': '0.15.0', 'AUTOPILOT_RELEASE_TARGET': self.target})

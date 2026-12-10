@@ -15,6 +15,7 @@ import release_prepare as rp
 OLD, NEW = '0.10.0', '0.11.0'
 FILES = {
     'plugins/delegate/.claude-plugin/plugin.json': '{\n  "name": "delegate",\n  "version": "0.10.0",\n  "license": "MIT"\n}\n',
+    'plugins/delegate/.codex-plugin/plugin.json': '{\n  "name": "delegate",\n  "version": "0.10.0",\n  "description": "fixture",\n  "skills": "./skills/"\n}\n',
     'plugins/delegate/.antigravity-plugin/plugin.json': '{\n  "name": "delegate",\n  "version": "0.10.0",\n  "description": "fixture"\n}\n',
     'plugins/delegate/interface.json': '{\n  "interface": "1.5"\n}\n',
     'scripts/validate.sh': '#!/bin/bash\nfor SUITE in alpha beta gamma; do\n  python3 -B "plugins/delegate/tests/test-${SUITE}.py"\ndone\n',
@@ -217,6 +218,7 @@ class RenderTests(Fixture):
     def test_version_links_and_counts(self):
         out = self.rendered()
         self.assertEqual(out['plugins/delegate/.claude-plugin/plugin.json'], FILES['plugins/delegate/.claude-plugin/plugin.json'].replace('0.10.0', '0.11.0'))
+        self.assertEqual(out['plugins/delegate/.codex-plugin/plugin.json'], FILES['plugins/delegate/.codex-plugin/plugin.json'].replace('0.10.0', '0.11.0'))
         self.assertEqual(out['plugins/delegate/.antigravity-plugin/plugin.json'], FILES['plugins/delegate/.antigravity-plugin/plugin.json'].replace('0.10.0', '0.11.0'))
         self.assertEqual(out['README.md'], (
             '仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.11.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.11.0) · [文档索引](docs/README.md)\n\n'
