@@ -2,7 +2,7 @@
 
 set -u
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DETECT_SCRIPT="${SCRIPT_DIR}/../hooks/detect.sh"
 TEST_TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/delegate-detection-test.XXXXXX")"
 trap 'chmod -R u+rwx "${TEST_TMPDIR}" 2>/dev/null; rm -rf "${TEST_TMPDIR}"' EXIT

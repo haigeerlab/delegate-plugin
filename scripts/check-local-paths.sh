@@ -5,7 +5,7 @@
 
 set -u
 
-ROOT="${1:-$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
+ROOT="${1:-$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
 PATTERN='/Users/[A-Za-z0-9._-]+/'
 
 MATCHES="$(git -C "${ROOT}" grep -nIE --untracked "${PATTERN}" -- . 2>/dev/null)"

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Offline regression suite for --backend agy (review, run, doctor, auto-selection, defaults)."""
 import json
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,10 +11,8 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / 'plugins/delegate/scripts'
 sys.path.insert(0, str(SCRIPTS))
 
-import agy_backend
 import delegate_defaults
 import delegate_model
-import reviewer_select
 
 
 STUB_AGY = r'''#!/usr/bin/env python3

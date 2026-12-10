@@ -8,11 +8,12 @@ import tempfile
 import unittest
 
 PROJECT = Path(__file__).resolve().parents[2]
+TMP_ROOT = '/private/tmp' if Path('/private/tmp').is_dir() else None
 
 
 class DiscoveryTests(unittest.TestCase):
     def fixture(self):
-        temporary = tempfile.TemporaryDirectory(prefix='delegate-validation.', dir='/private/tmp')
+        temporary = tempfile.TemporaryDirectory(prefix='delegate-validation.', dir=TMP_ROOT)
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
         for name in ('scripts/validate.sh', 'scripts/run_suites.py', 'scripts/check-manifests.py',
@@ -51,7 +52,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def validate(self, root, *args, cwd=None):
         # Tool caches in TMPDIR must not become untracked repository changes.
-        with tempfile.TemporaryDirectory(prefix='delegate-validation-tmp.', dir='/private/tmp') as directory:
+        with tempfile.TemporaryDirectory(prefix='delegate-validation-tmp.', dir=TMP_ROOT) as directory:
             environment = {'PATH': str(Path(sys.executable).parent) + ':/usr/bin:/bin',
                 'HOME': str(root), 'TMPDIR': directory, 'PYTHONDONTWRITEBYTECODE': '1'}
             return subprocess.run(['/bin/bash', str(root / 'scripts/validate.sh'), *args], cwd=cwd or root,

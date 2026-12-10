@@ -2,7 +2,7 @@
 
 set -u
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROUTE_SCRIPT="${SCRIPT_DIR}/../hooks/route.sh"
 SKILL_FILE="${SCRIPT_DIR}/../skills/delegate-routing/SKILL.md"
 TEST_TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/delegate-routing-test.XXXXXX")"

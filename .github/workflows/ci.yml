@@ -1,8 +1,7 @@
-# Whole CI for this repository, from autopilot-hub examples/caller-ci-standard.yml (plugin standard v1.5,
-# hub#69 4248dae) at hub baseline 48d3774. Branch protection requires only "CI required", so jobs can be
-# added or renamed without touching the protection rule. No path filters: a filtered-out run never reports
-# and the PR would wait for it forever. The `uses:` ref and `hub_ref` must stay the same SHA; changing this
-# file or the pin is T4.
+# Whole CI for this repository, derived from autopilot-hub examples/caller-ci-standard.yml at hub baseline
+# 6c715d4. Branch protection requires only "CI required", so jobs can be added or renamed without touching the
+# protection rule. No path filters: a filtered-out run never reports and the PR would wait for it forever.
+# The `uses:` ref and `hub_ref` must stay the same SHA; changing this file or the pin is T4.
 name: CI
 
 on:
@@ -23,8 +22,9 @@ permissions: {}
 jobs:
   test:
     name: test (${{ matrix.name }})
-    # Both rows run on macOS: the suites assume a macOS host (/private/tmp, the native review sandbox), which
-    # is the only supported host, so the template's ubuntu row for 3.13 is moved to macOS here.
+    # Both rows run on macos-latest: review_native.py enforces macOS sandbox paths (/System, /private/tmp)
+    # and sys.platform == 'darwin', so keeping test on macOS preserves all security boundary checks;
+    # the new lint job runs on ubuntu-24.04.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -49,7 +49,60 @@ jobs:
           # On the macOS job put the system /usr/bin/python3 (3.9) first, so validate.sh runs what users run.
           if [ -z "${{ matrix.python }}" ]; then export PATH="/usr/bin:${PATH}"; fi
           python3 --version
+          python3 -c 'import sys; assert sys.version_info >= (3, 9), sys.version'
           PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh
+      - name: Working tree still clean (C10)
+        run: git diff --exit-code
+
+  lint:
+    name: lint (ruff + shellcheck + bash32)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      RUFF_VERSION: "0.17.6"
+      RUFF_SHA256: "94b33791f48cd54ab35ad673a443a5c001d3e6d87effeaba9899070b700d45f3"
+      SHELLCHECK_VERSION: "v0.11.0"
+      SHELLCHECK_SHA256: "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out autopilot-hub at the pinned SHA (scripts only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: haigeerlab/autopilot-hub
+          ref: 6c715d495c52a7e760f8f4217eee64e1945a8eb4
+          path: .hub
+          persist-credentials: false
+      - name: Install ruff (pinned release, sha256 verified)
+        run: |
+          archive="$RUNNER_TEMP/ruff.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/astral-sh/ruff/releases/download/${RUFF_VERSION}/ruff-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${RUFF_SHA256}  ${archive}" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/ruff-bin"
+          tar -xzf "$archive" --strip-components=1 -C "$RUNNER_TEMP/ruff-bin"
+          echo "$RUNNER_TEMP/ruff-bin" >> "$GITHUB_PATH"
+      - name: Install ShellCheck (pinned release, sha256 verified)
+        run: |
+          archive="$RUNNER_TEMP/shellcheck.tar.xz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  ${archive}" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}" >> "$GITHUB_PATH"
+      - name: ruff check
+        run: |
+          ruff --version
+          ruff check --target-version py39 --select E9,F plugins/ scripts/
+      - name: ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck -S warning scripts/*.sh plugins/delegate/hooks/*.sh plugins/delegate/scripts/*.sh plugins/delegate/tests/*.sh evals/*.sh
+      - name: Static Bash 3.2 check
+        run: python3 -B .hub/rules/check_bash32.py --repo .
       - name: Working tree still clean (C10)
         run: git diff --exit-code
 
@@ -71,7 +124,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: haigeerlab/autopilot-hub
-          ref: 48d3774e3e1244e7ab7a4d0db8848e5633694397
+          ref: 6c715d495c52a7e760f8f4217eee64e1945a8eb4
           path: .hub
           persist-credentials: false
       - name: claude plugin validate --strict on an exported copy
@@ -103,16 +156,16 @@ jobs:
       contents: read
       checks: write
       pull-requests: read
-    uses: haigeerlab/autopilot-hub/.github/workflows/rules.yml@48d3774e3e1244e7ab7a4d0db8848e5633694397
+    uses: haigeerlab/autopilot-hub/.github/workflows/rules.yml@6c715d495c52a7e760f8f4217eee64e1945a8eb4
     with:
-      hub_ref: 48d3774e3e1244e7ab7a4d0db8848e5633694397
+      hub_ref: 6c715d495c52a7e760f8f4217eee64e1945a8eb4
       # report during the shadow run; switch to enforce once the user has seen the shadow-run results.
       mode: report
 
   ci-required:
     name: CI required
     if: always()
-    needs: [test, plugin-validate, rules]
+    needs: [test, lint, plugin-validate, rules]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

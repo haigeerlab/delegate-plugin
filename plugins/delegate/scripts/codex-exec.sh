@@ -184,7 +184,7 @@ if [ "${RESUME_GIVEN}" -eq 1 ] && { [ "${RESUMABLE}" -eq 1 ] || [ -n "${MODEL}" 
   exit 64
 fi
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if ! command -v python3 >/dev/null 2>&1; then
   printf 'delegate: 找不到 python3；请安装 Python 3 后重试。\n' >&2
   exit 127

@@ -28,7 +28,7 @@ while [ "${#}" -gt 0 ]; do
   esac
 done
 
-ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNNER_ARGS+=(--root "${ROOT_DIR}")
 STATUS=0
 
