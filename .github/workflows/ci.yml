@@ -21,27 +21,33 @@ permissions: {}
 
 jobs:
   test:
-    name: test (${{ matrix.python }})
-    # Offline suites run on ubuntu-24.04 (Python 3.9 + 3.13) to eliminate macOS runner queues; real macOS
-    # sandbox/launchd checks remain covered locally on macOS and via opt-in Mac probe suites. Bash 3.2 shell
-    # compatibility is guarded statically in validate.sh and the lint job.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    name: test (${{ matrix.name }})
+    # Both rows run on macos-latest: review_native.py enforces macOS sandbox paths (/System, /private/tmp)
+    # and sys.platform == 'darwin', so keeping test on macOS preserves all security boundary checks;
+    # the new lint job runs on ubuntu-24.04.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.13"]
+        include:
+          # C4: the macOS system Python users actually run (3.9), and a current one.
+          - {name: macos-system, os: macos-latest, python: ""}
+          - {name: "3.13", os: macos-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.python != ''
         with:
           python-version: ${{ matrix.python }}
       - name: Full checks (C2)
         run: |
+          # On the macOS job put the system /usr/bin/python3 (3.9) first, so validate.sh runs what users run.
+          if [ -z "${{ matrix.python }}" ]; then export PATH="/usr/bin:${PATH}"; fi
           python3 --version
           python3 -c 'import sys; assert sys.version_info >= (3, 9), sys.version'
           PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh
