@@ -425,7 +425,7 @@ class DesignPromptTests(unittest.TestCase):
         self.assertEqual(review_context.criteria_name(self.CONTEXT), 'severity-v1')
         self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='default')), 'severity-v1')
         self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='design')), 'design-v1')
-        self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='delivery')), 'delivery-v1')
+        self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='delivery')), 'delivery-v2')
 
 
 class DeliveryPromptTests(unittest.TestCase):
@@ -438,6 +438,37 @@ class DeliveryPromptTests(unittest.TestCase):
         self.assertNotIn(review_context.DESIGN_CRITERIA, prompt)
         self.assertLess(prompt.index(review_context.DELIVERY_CRITERIA), prompt.index(review_context.DELIVERY_INSTRUCTION))
         self.assertLess(prompt.index(review_context.DELIVERY_INSTRUCTION), prompt.index('Task: TASK-MARKER'))
+
+    def test_delivery_v2_anti_bloat_and_no_speculative_blocking(self):
+        criteria = review_context.DELIVERY_CRITERIA
+        self.assertIn('trust boundary', criteria)
+        self.assertIn('non-goals', criteria)
+        self.assertIn('fail-fast', criteria)
+        self.assertIn('removing branches', criteria)
+        self.assertIn('MUST be marked "suggestion"', criteria)
+        self.assertNotIn('if a red line R1-R4 would apply if true, mark "blocking"', criteria)
+
+    def test_delivery_recheck_adds_scope_guard_only_for_delivery_with_previous(self):
+        recheck_ctx = dict(
+            self.CONTEXT,
+            profile='delivery',
+            previous_findings=RecheckPromptTests.PREVIOUS,
+            recheck_source=RecheckPromptTests.SOURCE,
+        )
+        prompt = review_context.task_prompt('TASK-MARKER', recheck_ctx)
+        self.assertIn(review_context.DELIVERY_RECHECK_INSTRUCTION, prompt)
+        self.assertLess(prompt.index(review_context.RECHECK_INSTRUCTION),
+                        prompt.index(review_context.DELIVERY_RECHECK_INSTRUCTION))
+        self.assertLess(prompt.index(review_context.DELIVERY_RECHECK_INSTRUCTION),
+                        prompt.index(review_context.DELIVERY_INSTRUCTION))
+        for other_profile in ('default', 'design'):
+            other_prompt = review_context.task_prompt(
+                'TASK-MARKER',
+                dict(recheck_ctx, profile=other_profile),
+            )
+            self.assertNotIn(review_context.DELIVERY_RECHECK_INSTRUCTION, other_prompt)
+        no_prev = review_context.task_prompt('TASK-MARKER', dict(self.CONTEXT, profile='delivery'))
+        self.assertNotIn(review_context.DELIVERY_RECHECK_INSTRUCTION, no_prev)
 
 if __name__ == '__main__':
     unittest.main()

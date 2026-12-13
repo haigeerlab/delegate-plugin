@@ -271,7 +271,7 @@ class PreviousReportCLITests(unittest.TestCase):
         design = self.preview('--paths', 'src/a.py', '--profile', 'design')
         self.assertEqual((design['profile'], design['criteria']), ('design', 'design-v1'))
         delivery = self.preview('--paths', 'src/a.py', '--profile', 'delivery')
-        self.assertEqual((delivery['profile'], delivery['criteria']), ('delivery', 'delivery-v1'))
+        self.assertEqual((delivery['profile'], delivery['criteria']), ('delivery', 'delivery-v2'))
         plain = self.preview('--paths', 'src/a.py')
         self.assertEqual((plain['profile'], plain['criteria']), ('default', 'severity-v1'))
         for options in [('--profile', 'other'), ('--profile', 'design', '--profile', 'design'), ('--profile', '')]:

@@ -1,5 +1,5 @@
 {
-  "interface": "1.10",
+  "interface": "1.11",
   "review": {
     "command": "/delegate:review",
     "backends": ["codex", "claude-code", "agy"],
@@ -13,7 +13,7 @@
     "profiles": {"default": {"criteria": "severity-v1"},
                  "design": {"option": "--profile design", "criteria": "design-v1",
                             "downgraded": ["no_code_evidence", "second_round"]},
-                 "delivery": {"option": "--profile delivery", "criteria": "delivery-v1"}},
+                 "delivery": {"option": "--profile delivery", "criteria": "delivery-v2"}},
     "reviewer": {"option": "--backend auto", "authorOption": "--author-host", "field": "reviewer",
                  "vendors": {"codex": "openai", "claude-code": "anthropic", "agy": "google"},
                  "selections": ["cross_vendor", "same_vendor_fallback", "explicit", "none"],
