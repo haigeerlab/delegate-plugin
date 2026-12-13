@@ -77,7 +77,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIs(self.interface['review']['readOnly'], True)
 
     def test_resume_is_an_additive_minor_version(self):
-        self.assertEqual(self.interface['interface'], '1.10')
+        self.assertEqual(self.interface['interface'], '1.11')
         # spec-guard reads these two fields; they must never change within major version 1.
         self.assertEqual(self.interface['review']['command'], '/delegate:review')
         self.assertEqual(self.interface['doctor']['command'], '/delegate:doctor')
@@ -135,7 +135,7 @@ class InterfaceTests(unittest.TestCase):
         # spec/review-severity.md / spec/review-recheck.md "接口 1.5" and spec/review-snapshot-recheck.md
         # "接口 1.6", spec/default-model.md E9 "接口 1.8"; nothing removed.
         expected = {
-            'interface': '1.10',
+            'interface': '1.11',
             'review': {'command': '/delegate:review', 'backends': ['codex', 'claude-code', 'agy'], 'readOnly': True,
                        'report': {'schemaVersion': 1,
                                   'fingerprint': {'field': 'scope.fingerprint', 'algorithm': 'blob-pairs-v1',
@@ -148,7 +148,7 @@ class InterfaceTests(unittest.TestCase):
                        'profiles': {'default': {'criteria': 'severity-v1'},
                                     'design': {'option': '--profile design', 'criteria': 'design-v1',
                                                'downgraded': ['no_code_evidence', 'second_round']},
-                                    'delivery': {'option': '--profile delivery', 'criteria': 'delivery-v1'}},
+                                    'delivery': {'option': '--profile delivery', 'criteria': 'delivery-v2'}},
                        # spec/reviewer-selection.md
                        'reviewer': {'option': '--backend auto', 'authorOption': '--author-host', 'field': 'reviewer',
                                     'vendors': {'codex': 'openai', 'claude-code': 'anthropic', 'agy': 'google'},

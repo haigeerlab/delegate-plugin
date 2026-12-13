@@ -18,7 +18,7 @@ allowed-tools: Bash
 
 高级 `--context <JSON>` 复用严格的范围合同，与所有快捷范围参数互斥。`--dry-run` 只做无模型输入预览：列出解析后的基准、文件摘要、排除/未审范围、未提交改动策略、权限和停止条件；不检查后端认证、不写审查产物，不代表审查通过。
 
-复审用 `--previous-report <上一轮报告 JSON>`：只接受 delegate 自己产出、已有结论、范围相同（`commits` 下 `from` 也相同）的报告，读不到、结构不对或范围对不上都报固定码、退出 127、不启动模型。报告的 `recheck.items` 逐条给出上一轮阻断发现的 `resolved`／`unresolved`，`findings` 只放新问题；轮次计数和是否交给人由调用方判断。
+复审用 `--previous-report <上一轮报告 JSON>`：只接受 delegate 自己产出、已有结论、范围相同（`commits` 下 `from` 也相同）的报告，读不到、结构不对或范围对不上都报固定码、退出 127、不启动模型。`recheck.items` 逐条给出上一轮阻断的 `resolved`／`unresolved`，`findings` 只放新问题；`--profile delivery`（`delivery-v2`）须在任务或 `--criterion` 声明信任边界与非目标，低概率边缘坚持减法优先，连续 2 轮仍有阻断交人裁决。
 
 模型用 `--model`（缺省见 README）；推理/限制参数按后端验证：Codex 支持 effort（none|minimal|low|medium|high|xhigh）；AGY 支持 effort（low|medium|high|xhigh|max）；Claude 拒绝 effort，支持 max-turns（默认 12）/max-budget-usd（客户端估算）。参数错误先失败，不重试。无可靠模型或宿主证据时输出 unknown。
 
