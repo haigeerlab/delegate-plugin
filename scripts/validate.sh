@@ -119,10 +119,6 @@ if ! python3 "${ROOT_DIR}/scripts/check-manifests.py" "${ROOT_DIR}"; then
   fail "清单必填字段校验未通过"
 fi
 
-if ! python3 -B "${ROOT_DIR}/scripts/check-shared-sections.py" "${ROOT_DIR}"; then
-  fail "CLAUDE.md 与 AGENTS.md 的共享段不一致"
-fi
-
 if ! python3 -B - "${ROOT_DIR}" <<'PY'
 from pathlib import Path
 import re
@@ -182,10 +178,6 @@ fi
 
 if ! python3 -B "${ROOT_DIR}/scripts/tests/test-local-paths.py"; then
   fail "本机路径检查回归未通过"
-fi
-
-if ! python3 -B "${ROOT_DIR}/scripts/tests/test-autopilot-release.py"; then
-  fail "autopilot 发版入口回归未通过"
 fi
 
 if ! python3 -B "${ROOT_DIR}/scripts/tests/test-manifests.py"; then

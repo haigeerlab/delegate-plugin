@@ -1,5 +1,5 @@
 # Whole CI for this repository, derived from autopilot-hub examples/caller-ci-standard.yml at hub baseline
-# 25bf2d4. Branch protection requires only "CI required", so jobs can be added or renamed without touching the
+# 438d413. Branch protection requires only "CI required", so jobs can be added or renamed without touching the
 # protection rule. No path filters: a filtered-out run never reports and the PR would wait for it forever.
 # The `uses:` ref and `hub_ref` must stay the same SHA; changing this file or the pin is T4.
 name: CI
@@ -73,7 +73,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: haigeerlab/autopilot-hub
-          ref: 25bf2d4ff7c70e844d9e4cf7150be6b58c4b6456
+          ref: 438d41308fa75edac091f48e36af3c5b7ce388e9
           path: .hub
           persist-credentials: false
       - name: Install ruff (pinned release, sha256 verified)
@@ -124,7 +124,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: haigeerlab/autopilot-hub
-          ref: 25bf2d4ff7c70e844d9e4cf7150be6b58c4b6456
+          ref: 438d41308fa75edac091f48e36af3c5b7ce388e9
           path: .hub
           persist-credentials: false
       - name: claude plugin validate --strict on an exported copy
@@ -156,9 +156,9 @@ jobs:
       contents: read
       checks: write
       pull-requests: read
-    uses: haigeerlab/autopilot-hub/.github/workflows/rules.yml@25bf2d4ff7c70e844d9e4cf7150be6b58c4b6456
+    uses: haigeerlab/autopilot-hub/.github/workflows/rules.yml@438d41308fa75edac091f48e36af3c5b7ce388e9
     with:
-      hub_ref: 25bf2d4ff7c70e844d9e4cf7150be6b58c4b6456
+      hub_ref: 438d41308fa75edac091f48e36af3c5b7ce388e9
       # Enforce all repository rule cards (switched from shadow report mode).
       mode: enforce
 
