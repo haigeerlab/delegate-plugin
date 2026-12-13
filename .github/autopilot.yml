@@ -1,0 +1,27 @@
+version: 1
+enabled: true
+migration_mode: true
+profile: lite
+forge: github
+template: plugin
+takeover:
+  design: reviewer
+  merge: auto
+  release: auto-confirm
+t4_policy:
+  mode: anti-mistake
+  allowed_approvers: []
+checks:
+  full: "PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh"
+  quick: "PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh --quick"
+release:
+  mode: solo
+  driver: plugin
+  pluginDir: plugins/delegate
+  pluginName: delegate
+  marketplace: .claude-plugin/marketplace.json
+  interfaceJson: plugins/delegate/interface.json
+  manifests:
+    - plugins/delegate/.claude-plugin/plugin.json
+    - plugins/delegate/.codex-plugin/plugin.json
+    - plugins/delegate/.antigravity-plugin/plugin.json
