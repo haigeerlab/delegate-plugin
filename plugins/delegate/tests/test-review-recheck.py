@@ -145,6 +145,15 @@ class ScopeTests(unittest.TestCase):
         previous['scope']['baseline'] = {'mode': 'working-tree', 'head': FROM}
         review_recheck.check_scope(previous, {'scope': copy.deepcopy(SCOPE), 'baseline': {'mode': 'working-tree', 'head': TO}})
 
+    def test_decisions_addition_on_recheck_passes_scope_check(self):
+        # spec/review-decisions.md D7: criteria stays unchanged so adding --decisions-file on round 2 matches round 1.
+        review_recheck.check_scope(
+            report(criteria='delivery-v2'),
+            dict(context(), profile='delivery',
+                 decisions=[{'topic': 't', 'decision': 'rejected', 'reason': 'r'}],
+                 decisions_source={'sha256': 'd' * 64, 'count': 1}),
+        )
+
     def test_source_keeps_sha_and_previous_fingerprint(self):
         value = report()
         self.assertEqual(review_recheck.source(value, 'e' * 64),

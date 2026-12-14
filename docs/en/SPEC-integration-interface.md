@@ -69,6 +69,7 @@ Placed at the plugin root, following agent-relay: a consumer finds the enabled d
 - Since interface 1.8 there is a top-level `defaults`: the user-level file `${XDG_CONFIG_HOME:-~/.config}/delegate/config.json` (`delegate.config/v1`) sets per-backend default model and effort, with precedence explicit > configuration > host default; the report gains the stable top-level field `model_source` (`explicit`/`config`/`host_default`) and the diagnostic field `requested_model` now means the model delegate actually passed to the backend; the run result file gains `modelSource` and `effortSource` (which may also be `resumed`). When the file exists but is invalid, review and run exit 64 with one stderr line `delegate: invalid config …`. The contract is in [default-model](SPEC-default-model.md); report `schema_version` and result-file `schema` stay `1`.
 - Since interface 1.10 `review.profiles` gains `"delivery"` (`--profile delivery` / criteria `delivery-v1`) for final red-line delivery audits covering security, compatibility, shared-core cohesion, and contract/test integrity.
 - Since interface 1.11 `review.profiles.delivery.criteria` advances to `"delivery-v2"`: evaluates R1-R4 proportional to the declared trust boundary and non-goals, removes speculative "when unsure -> blocking", encourages subtraction/fail-fast over compatibility bloat, and guards `delivery` rechecks against widening scope onto untouched code or hypothetical edges.
+- Since interface 1.12 `review` gains `decisions` (`--decisions-file <JSON>`, `schemaVersion: 1`, `32768` bytes / `50` items max, closed enum `rejected` / `accepted_tradeoff` / `deferred`), usable standalone on round 1 or together with `--previous-report`; the report gains stable top-level field `decisions` (`null` or `{sha256, count}`), never recording local paths or text, specified in [review-decisions](SPEC-review-decisions.md); report `schema_version` stays `1`.
 
 ## Review report contract (`schemaVersion: 1`)
 
@@ -88,6 +89,7 @@ Placed at the plugin root, following agent-relay: a consumer finds the enabled d
 | `findings[]` | `{title, file, line, trigger, impact, evidence, suggestion, unverified}`; `line` may be `null` |
 | `limitations` | Limitation statements |
 | `model_source` | Since interface 1.8: where this review's model came from, `explicit`/`config`/`host_default` |
+| `decisions` | Since interface 1.12: `null` without `--decisions-file`, or `{sha256, count}` when provided |
 
 Other fields (such as `host`, `diagnostics`, `observed_models`, `cleanup`, `usage`) are still emitted but are diagnostics that may change between versions; consumers should not depend on them.
 

@@ -199,6 +199,7 @@ def base_report(backend, execution, context, requested_model):
             {'path': name, 'reason': 'review_not_completed'} for name in context['files']],
         'findings': [], 'diagnostics': diagnostics,
         'recheck': dict(context['recheck_source'], items=[]) if context.get('recheck_source') else None,
+        'decisions': dict(context['decisions_source']) if context.get('decisions_source') else None,
         'limitations': ['Structured format and verified locations do not prove findings true. Review does not authorize merge or delivery.']}
 
 

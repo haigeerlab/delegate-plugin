@@ -10,6 +10,7 @@ import delegate_backend as backend
 import delegate_defaults
 from delegate_capabilities import BACKENDS, describe
 from review_context import ContextError, STOPS, capture, capture_document, criteria_name, git, names, selected
+import review_decisions
 import review_recheck
 import reviewer_select
 
@@ -24,6 +25,7 @@ review 范围：--paths <仓库相对路径>（可重复），--module <名称>�
              --exclude / --spec / --plan / --criterion 可重复；--repo <仓库>；
              --include-untracked 仅用于 working-tree；--dry-run 只预览，不调用模型。
              --previous-report <上一轮报告 JSON> 复审时对照上一轮的阻断发现（三个后端都支持）。
+             --decisions-file <已决取舍 JSON> 透传作者已拍板的取舍/驳回记录（三个后端都支持）。
 paths/module 默认读取 HEAD，工作区版本须显式 --changes；context 与快捷范围选项互斥。
 Codex / AGY review 直接附带已校验文件内容，序列化输入上限 1 MiB；超限不启动模型。
 能力（下方 --review-context 是旧 CLI 名称；review 使用 --context 或范围快捷参数）：
@@ -34,14 +36,14 @@ def review_arguments(options):
     bounded = options[:options.index('--')] if '--' in options else options
     for flag in ('--backend', '--model', '--effort', '--max-turns', '--max-budget-usd',
                  '--context', '--repo', '--base', '--head', '--changes', '--module', '--dry-run', '--include-untracked',
-                 '--previous-report', '--profile', '--author-host'):
+                 '--previous-report', '--decisions-file', '--profile', '--author-host'):
         if sum(value == flag or value.startswith(flag + '=') for value in bounded) > 1:
             raise backend.ArgumentError('duplicate option: ' + flag)
     parser = backend.Parser(add_help=False, allow_abbrev=False)
     parser.add_argument('--backend', choices=tuple(BACKENDS) + ('auto',), default='codex')
     parser.add_argument('--author-host', dest='author_host', choices=tuple(BACKENDS))
     for flag in ('--model', '--effort', '--max-turns', '--max-budget-usd', '--context',
-                 '--repo', '--base', '--head', '--changes', '--module', '--previous-report'):
+                 '--repo', '--base', '--head', '--changes', '--module', '--previous-report', '--decisions-file'):
         parser.add_argument(flag)
     for flag in ('--paths', '--exclude', '--spec', '--plan', '--criterion'):
         parser.add_argument(flag, action='append', default=[])
@@ -52,7 +54,7 @@ def review_arguments(options):
     args = parser.parse_args(options)
     if any(getattr(args, name) == '' for name in ('model', 'effort', 'max_turns', 'max_budget_usd',
                                                  'context', 'repo', 'base', 'head', 'changes', 'module',
-                                                 'previous_report')):
+                                                 'previous_report', 'decisions_file')):
         raise backend.ArgumentError('option values must not be empty')
     if args.context and any((args.repo is not None, args.paths, args.exclude, args.spec, args.plan,
                              args.criterion, args.base is not None, args.head is not None,
@@ -146,6 +148,11 @@ def review(options, defaults=None):
             review_recheck.check_scope(previous, context)
             context['previous_findings'] = findings
             context['recheck_source'] = review_recheck.source(previous, sha256)
+        if args.decisions_file is not None:
+            sha256, decisions = review_decisions.load(args.decisions_file)
+            context['decisions_source'] = review_decisions.source(sha256, decisions)
+            if decisions:
+                context['decisions'] = decisions
         if args.backend == 'auto':
             chosen, selection, problems = reviewer_select.choose(args.author_host, reviewer_select.real_checks())
             context['reviewer'] = reviewer_select.describe(chosen, args.author_host, selection)
@@ -181,6 +188,9 @@ def review(options, defaults=None):
             preview['criteria'] = criteria_name(context)
             if 'previous_findings' in context:
                 preview['previous_findings_count'] = len(context['previous_findings'])
+            if 'decisions_source' in context:
+                preview['decisions_count'] = context['decisions_source']['count']
+                preview['decisions_sha256'] = context['decisions_source']['sha256']
             print(json.dumps(preview, ensure_ascii=False, indent=2))
             return 0
         if not any(selected(name, context['scope']) for name in context['files']):

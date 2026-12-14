@@ -625,5 +625,30 @@ class DesignProfileTests(unittest.TestCase):
         self.assertEqual(placeholder['criteria'], 'severity-v1')
 
 
+class DecisionsReportTests(unittest.TestCase):
+    """spec/review-decisions.md RD-05."""
+    setUp = ResultTests.setUp
+    stream = ResultTests.stream
+    report = ResultTests.report
+
+    def test_decisions_field_is_null_when_absent(self):
+        self.assertIsNone(self.report()['decisions'])
+        base = review_result.base_report('codex', {'execution_status': 'conditions_missing', 'backend_started': False,
+                                                   'cleanup': 'confirmed', 'diagnostics': []}, self.context, None)
+        self.assertIsNone(base['decisions'])
+
+    def test_decisions_provenance_preserved_on_completed_and_failed_reports(self):
+        source = {'sha256': 'd' * 64, 'count': 2}
+        self.context['decisions_source'] = source
+        completed = self.report()
+        self.assertEqual(completed['decisions'], source)
+        self.assertIsNot(completed['decisions'], source)
+        self.assertEqual(completed['review_outcome'], 'no_findings_in_scope')
+
+        failed = self.report(self.stream(self.init, dict(self.terminal, is_error=True, subtype='error_during_execution')))
+        self.assertEqual(failed['execution_status'], 'failed')
+        self.assertEqual(failed['decisions'], source)
+
+
 if __name__ == '__main__':
     unittest.main()
