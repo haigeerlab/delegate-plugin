@@ -17,3 +17,4 @@ DELEGATE_ROOT="${PLUGIN_ROOT:-}"
 - 先看退出码 `0` 再看末行 `status=done`（超时退出 `124`）；`needs-input` 原样转问并用 `run --resume <runId> [--write] -- "<用户答复>"` 续跑。
 - 写模式须核对真实 diff；日志按路径 `sed -n` 读片段。
 - `--timeout`（后台）、`--continue`、`--authorized-by`、`--rules-file`、`--strict` 见 `${DELEGATE_ROOT}/references/run.md`；帮助与体检见 `${DELEGATE_ROOT}/references/doctor-and-help.md`。
+- 绝不自动派，仅在用户直接请求或明确确认后调用；分流边界见 `${DELEGATE_ROOT}/references/routing.md`。

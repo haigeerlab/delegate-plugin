@@ -151,7 +151,8 @@ All four Codex migration artifacts and Claude Code 2.1.296 session-only source i
 | `/delegate:run [options] <task>` | General task on Codex or AGY (`--backend codex\|agy`) | Yes |
 | `/delegate:doctor --backend <backend>` | Selected-backend diagnostics and capability description (`codex` / `claude-code` / `agy`) | No; CLI status checks only |
 | `/delegate:help` | Options, examples, limitations, and troubleshooting | No |
-| `/delegate:delegate-routing` | Routing-criteria skill, callable when supported by the host | No; a new model proposal needs confirmation, existing scope authorization does not |
+
+Routing criteria are provided in [routing reference](plugins/delegate/references/routing.md) (Chinese) and referenced on demand by `delegate-review` and `delegate-run`.
 
 ```text
 /delegate:review --backend claude-code --paths src/payments --model sonnet
@@ -331,7 +332,7 @@ doctor refreshes the temporary cache and does not modify project files. Its heur
 |---|---|---|
 | channel | Invocation, sandbox, process-group deadline/cleanup, answers and logs, Git evidence | `codex-exec.sh` + `run_codex.py` |
 | detection | Shared basic checks, identity-bound cache, atomic writes, doctor | `backend.py` + `detect.py` + shell entry points |
-| routing | Optional criteria and confirmation rules for explicit delegation requests | Commands + delegate-routing skill; silent legacy prompt/route entries |
+| routing | Optional criteria and confirmation rules for explicit delegation requests | Commands + `references/routing.md`; silent legacy prompt/route entries |
 
 v0.21.0 removes both `UserPromptSubmit` and `SessionStart` cold-start background probing, so nothing probes on every prompt or session start; readiness checks run on demand via `/delegate:doctor` (the Codex basic-check cache lasts 8 hours and is bound to the CLI path, Codex home, plugin root, and version; future timestamps, old formats, identity changes, and invalid files invalidate it; execution always checks login again).
 
