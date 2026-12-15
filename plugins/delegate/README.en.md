@@ -26,7 +26,7 @@ After installing, open a new session or run `/reload-plugins`. To update, run `c
 | `/delegate:doctor [--backend codex\|claude-code\|agy]` | Checks local prerequisites for the chosen backend | No |
 | `/delegate:help` | Shows options, exit statuses, and migration notes | No |
 
-In Codex the corresponding skills are `source-command-review`, `source-command-run`, `source-command-doctor`, and `source-command-help`. Antigravity (AGY) works both as a caller host (using `delegate-review`, `delegate-run`, `delegate-doctor`, `delegate-help`, and `delegate-routing` under `skills/`) and as a delegated backend (`--backend agy`) for mutual invocation among Claude Code, Codex, and AGY. The old `/delegate:delegate` was removed in v0.5.0: use run for general tasks and review for structured reviews.
+In Codex the corresponding skills are `source-command-review`, `source-command-run`, `source-command-doctor`, and `source-command-help`. Antigravity (AGY) works both as a caller host (using `delegate-review`, `delegate-run`, and `delegate-routing` under `skills/`, with help and doctor resolved on demand via `references/doctor-and-help.md`) and as a delegated backend (`--backend agy`) for mutual invocation among Claude Code, Codex, and AGY. The old `/delegate:delegate` was removed in v0.5.0: use run for general tasks and review for structured reviews.
 
 ## Requirements
 
@@ -43,10 +43,11 @@ The plugin installs no dependencies, signs in to nothing, and changes no global 
 .claude-plugin/plugin.json       Claude Code plugin manifest
 .antigravity-plugin/plugin.json  Antigravity (AGY) native plugin manifest
 interface.json                   External interface version and capability declaration
-hooks.json                       AGY native root SessionStart lifecycle hook
+hooks.json                       AGY hook config (SessionStart cold-start probing disabled by default)
 commands/                        Claude / Codex session entries (review, run, doctor, help)
-skills/                          delegate-routing and AGY skills delegate-{doctor,review,run,help}
-hooks/                           SessionStart readiness checks, cache, doctor entry (includes Claude hooks/hooks.json)
+skills/                          Slim core skills (delegate-routing, delegate-review, delegate-run)
+references/                      On-demand guides (run.md, review.md, doctor-and-help.md)
+hooks/                           On-demand readiness probe tools and doctor entry (SessionStart disabled)
 scripts/                         Backend invocation (Codex / Claude Code / AGY) and process management
 tests/                           Offline stub tests and regressions
 ```
