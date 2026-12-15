@@ -160,9 +160,8 @@ Codex 0.162.1 将这四条源命令转换为 skill（0.162.1 是核对此转换�
 | `/delegate:run` | 已确认任务的 Codex 或 AGY 通用执行（`--backend codex\|agy`） | 是 |
 | `/delegate:doctor --backend <后端>` | 无模型体检和能力说明（`codex` / `claude-code` / `agy`） | 否 |
 | `/delegate:help` | 读取本地参数/能力帮助 | 否 |
-| `/delegate:delegate-routing` | 宿主支持时可调用的分流判据 skill | 否 |
 
-以上为 v0.5.0 入口；v0.4.0 的旧 `/delegate:delegate` 已移除。迁移时通用任务使用 run，结构化审查使用 review。旧脚本调用保持有效，源码变更不自动更新安装缓存。
+以上为 v0.5.0 入口（分流判据已下沉至 [routing 参考](plugins/delegate/references/routing.md)，由 `delegate-review` 与 `delegate-run` 按需引用）；v0.4.0 的旧 `/delegate:delegate` 已移除。迁移时通用任务使用 run，结构化审查使用 review。旧脚本调用保持有效，源码变更不自动更新安装缓存。
 
 ```text
 /delegate:review --backend claude-code --paths src/payments --model sonnet
@@ -341,7 +340,7 @@ doctor 会刷新临时缓存，不修改业务文件。它只做部分中文全�
 |---|---|---|
 | channel（通道） | 调用、沙箱、进程组期限/清理、答复与日志、Git 证据 | `codex-exec.sh` + `run_codex.py` |
 | detection（探测） | 共享基础检查、身份绑定缓存、原子写入、doctor | `backend.py` + `detect.py` + shell 入口 |
-| routing（路由） | 显式委托请求的可选判据及确认纪律 | 命令 + delegate-routing skill；旧prompt/route静默兼容 |
+| routing（路由） | 显式委托请求的可选判据及确认纪律 | 命令 + `references/routing.md`；旧prompt/route静默兼容 |
 
 v0.5.0 不注册UserPromptSubmit，不按每轮输入自动提醒或探测。SessionStart静默刷新基础条件，doctor按需报告；缓存有效期 8 小时，绑定 CLI 路径、Codex home、插件根目录与版本；未来时间、旧格式、身份变化和坏文件都会失效。缓存不保证当前认证有效，真正执行前总会重新检查登录。
 
