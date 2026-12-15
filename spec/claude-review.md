@@ -4,6 +4,8 @@
 
 简体中文 | [English](../docs/en/SPEC-claude-review.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：已撤除 `srt`、`Node.js`、`launchd` 与证书导出重隔离层以及 `SessionStart` 冷启动探测，Claude Code 审查回归原版 CLI 原生只读边界（`--safe-mode` + 禁止写工具 + 进程组有界执行），并支持三后端（Codex / Claude Code / AGY）。以下保留历史规格原文。
+
 **审批方式（2026-10-25）：** Codex 后端审查调用固定 `-c approval_policy="never"`，见 [run-resume](run-resume.md) 修订记录 R2；其余审查合同不变。
 
 **当前发行（2026-11-18）：** v0.8.6 是补丁版，实现本规格「沙箱证书信任」：Claude 后端审查自动把系统明确信任的证书以只读文件经 `NODE_EXTRA_CA_CERTS` 追加给沙箱里的 claude，失败时报非致命 `system_trust_export_unavailable`；接口仍为 1.3，网络放行范围不变，真实验收 CR-14 未做，见[版本说明](../docs/releases/v0.8.6.md)；免费验证 343 Python / 53 shell / 19 eval。

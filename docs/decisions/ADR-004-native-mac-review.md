@@ -2,6 +2,8 @@
 
 [English](../en/decisions/ADR-004-native-mac-review.md)
 
+> **状态更新（已于 `v0.21.0` 替代，PR `#105`/`#106`）**：本 ADR 描述的 Mac `launchd` coalition、`srt 0.0.79` 与 `system_trust_export` 机制已于 `v0.21.0` 撤除；Claude Code 审查已回归原版 CLI 原生只读边界（`review_native.py`，支持 Codex / Claude Code / AGY 三后端）。以下保留历史全文。
+
 日期：2026-10-10。当前源码采用本决定；真实模型验收未完成。用户已明确只需要当前 Mac 本机可用并要求继续实现；本决定替代 ADR-003 的 guest 部署要求，不追认旧失败为通过，不授权新安装、模型调用或 Git 交付。
 
 ## 问题与选择

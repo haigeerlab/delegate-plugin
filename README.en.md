@@ -2,13 +2,15 @@
 
 [简体中文](README.md) | English
 
-A review and delegation plugin shared by Claude Code, Codex, and Antigravity (AGY) with mutual three-host delegation: **read-only review** supports Codex, Claude Code, and AGY backends (`--backend auto` prefers a cross-vendor reviewer across OpenAI / Anthropic / Google), while **general execution** runs on Codex and AGY; Codex remains the default backend. Interfaces 1.3+ (resume and continuation, long tasks, result files, post-run checks, pre-granted write authorization, and rules sections) work on both Codex and AGY backends; the Claude Code backend performs read-only review only. The main session receives the final answer; process logs stay locally.
+delegate does one job: hand a scoped review or settled execution task to another executor (Codex, Claude Code, or Antigravity / AGY) and return verifiable results. It sends reviews to another backend with a unified review report, delegates settled execution to Codex or AGY with Git change evidence, supports pausing for user input, resuming, and long tasks, and uses your configured default model when none is named.
 
-Four entries separate responsibilities: `/delegate:review` performs scoped read-only review, `/delegate:run` executes general Codex or AGY tasks, `/delegate:doctor` checks integration prerequisites, and `/delegate:help` explains capabilities and migration. Codex exposes `source-command-*` skills, and AGY exposes `delegate-{review,run,doctor,help,routing}` skills.
+A review and delegation plugin shared by Claude Code, Codex, and Antigravity (AGY) with mutual three-host delegation: **read-only review** supports Codex, Claude Code, and AGY backends (`--backend auto` prefers a cross-vendor reviewer across OpenAI / Anthropic / Google), while **general execution** runs on Codex and AGY; Codex remains the default backend. Interfaces 1.3+ (resume and continuation, long tasks, result files, pre-granted write authorization, and rules sections) work on both Codex and AGY backends; the Claude Code backend performs read-only review only. The main session receives the final answer; process logs stay locally.
+
+Four entries separate responsibilities: `/delegate:review` performs scoped read-only review, `/delegate:run` executes general Codex or AGY tasks, `/delegate:doctor` checks integration prerequisites, and `/delegate:help` explains capabilities and migration. Codex exposes `source-command-*` skills, and AGY exposes the slim core skills (`delegate-routing`, `delegate-review`, `delegate-run`), resolving doctor and help on demand via `references/doctor-and-help.md`.
 
 Verification status: real reviews have succeeded in both directions (Codex→Claude Code and Claude Code→Codex); normal installation, display of all four entries, actual menu-to-script execution, and the model-free preview have been checked; the module has completed local acceptance under layered criteria. Security scenarios such as deliberately inducing model writes or recursive calls, authentication refresh, and abnormal natural helper processes remain unverified, and each existing real record applies only to the source version it ran against. See the [delivery and acceptance record](docs/verification/2026-10-13-delegate-delivery-status.md) and the [layered acceptance result](docs/verification/2026-10-14-delegate-layered-acceptance-result.md) (both Chinese).
 
-The Claude backend uses an existing local srt, resolved from PATH by default or set to an absolute path with `DELEGATE_SRT_BIN`. A different model does not guarantee a more accurate review.
+Since v0.21.0, the heavy `srt`/`launchd` isolation layer, `run_check` (`--check`), and `SessionStart` cold-start probing have been removed; each backend uses its own CLI's native read-only or workspace-restricted sandbox boundary. A different model does not guarantee a more accurate review.
 
 The main session handles requirements, design decisions, and final verification. The Codex backend accepts only ChatGPT authentication. It aims to reduce process context carried by the main session; usage is charged against the account signed into Codex, and lower total cost or token usage is not guaranteed.
 
@@ -47,7 +49,7 @@ Directly entering a delegation command with a specific task also authorizes that
 
 The plugin supports a single, non-interactive, synchronous delegation, model and reasoning-effort selection, read-only defaults, authorized writes, log separation, failure diagnostics, and a Git change summary. **Both modes require a Git working tree.**
 
-Codex execution can be resumed and continued: a run started with `--resumable` that stops to ask the user or times out is resumed with `--resume`, and after done the next task is dispatched with `--continue`; see [Resumable delegation](plugins/delegate/README.en.md#resumable-delegation). The plugin does not host background processes: the caller always runs a `--timeout` long task in the host's background mode, and delegate provides no background start, status, cancellation, or queue.
+Codex and AGY execution can be resumed and continued: a run started with `--resumable` that stops to ask the user or times out is resumed with `--resume`, and after done the next task is dispatched with `--continue`; see [Resumable delegation](plugins/delegate/README.en.md#resumable-delegation). The plugin does not host background processes: the caller always runs a `--timeout` long task in the host's background mode, and delegate provides no background start, status, cancellation, or queue.
 
 It does not provide automatic retries, a fourth backend, or team quota management. It does not handle automatic commits, pushes, or publishing, and does not guarantee correct results or adherence to every instruction.
 
@@ -61,22 +63,11 @@ It does not provide automatic retries, a fourth backend, or team quota managemen
 | Python 3, Git, Bash | Required by the scripts; compatible with macOS Bash 3.2 |
 | Target project | A Git working tree; existing uncommitted changes are allowed. `/delegate:review` requires at least one commit (HEAD); repositories without commits work only with `/delegate:run` |
 | Node.js, npm | Required if you use the npm installation method below |
-| Claude Code review backend (optional) | Needed only for `--backend claude-code`: macOS, the official Claude Code ≥2.1.295 already signed in, Node.js ≥22.12.0, an installed srt 0.0.79, and an available user GUI launchd domain; the plugin installs and signs in to nothing |
+| Claude Code review backend (optional) | Needed only for `--backend claude-code`: the official Claude Code ≥2.1.295 already signed in, running through the CLI's native read-only flags (`--safe-mode` + disallowed write tools) and bounded process-group execution; the plugin installs and signs in to nothing |
 
-The Codex execution path keeps the v0.4.0 verified environment: Claude Code 2.1.291, Codex CLI 0.160.0, Python 3.10, and Bash 3.2. The v0.5.0 Claude review backend was tested on macOS 15.7.3 arm64 with the official Claude Code 2.1.296. These are tested versions, not a minimum compatibility guarantee. Windows and Linux have not been verified. The Quick start below installs whatever Codex is latest at the time with `@latest` rather than pinning these versions; `codex --version` reports what you actually have.
+The Codex execution path keeps the v0.4.0 verified environment: Claude Code 2.1.291, Codex CLI 0.160.0, Python 3.10, and Bash 3.2. These are tested versions, not a minimum compatibility guarantee. Windows has not been verified. The Quick start below installs whatever Codex is latest at the time with `@latest` rather than pinning these versions; `codex --version` reports what you actually have.
 
 Codex backend authentication is checked through CLI status rather than the existence of `auth.json`. API-key and unrecognized authentication states are rejected. Execution removes `OPENAI_API_KEY` and `CODEX_API_KEY` and selects ChatGPT authentication and the OpenAI provider. Codex CLI manages credential storage, which may use a file under `CODEX_HOME` or the system keychain. [Codex authentication documentation](https://learn.chatgpt.com/docs/auth)
-
-The Claude review backend's srt is the npm package `@anthropic-ai/sandbox-runtime`; the plugin does not install it for you. When needed, install it and check the versions in a terminal:
-
-```bash
-npm install -g @anthropic-ai/sandbox-runtime@0.0.79
-srt --version
-node --version
-claude --version
-```
-
-`srt --version` must print `0.0.79` (other versions are rejected), `node --version` must be at least `v22.12.0`, and `claude --version` at least 2.1.295. Then run `/delegate:doctor --backend claude-code` to confirm.
 
 ## Quick start
 
@@ -119,9 +110,9 @@ Enter this in the **Claude Code session**:
 /delegate:doctor
 ```
 
-Without options it checks the default Codex backend. Before using the Claude review backend, enter `/delegate:doctor --backend claude-code` instead to check srt, Node, the CLI version, and existing authentication.
+Without options it checks the default Codex backend. Before using the Claude review or AGY backend, enter `/delegate:doctor --backend claude-code` or `/delegate:doctor --backend agy` instead to check the CLI version, native read-only boundary, and existing authentication.
 
-On the Codex path, doctor refreshes local installation and authentication checks and inspects some Chinese-language rules in the global AGENTS.md. Neither backend's doctor makes a model request. Exit status 0 means diagnostics completed; read the issue count and reasons. Basic readiness does not verify remote connectivity, available quota, or model access.
+None of the backends' doctors make a model request (the Codex path also inspects some Chinese-language rules in the global AGENTS.md). Exit status 0 means diagnostics completed; read the issue count and reasons. Basic readiness does not verify remote connectivity, available quota, or model access.
 
 ### 4. Run your first read-only delegation
 
@@ -156,19 +147,21 @@ All four Codex migration artifacts and Claude Code 2.1.296 session-only source i
 
 | Entry | Purpose | Calls an execution-backend model? |
 |---|---|---|
-| `/delegate:review` | Scoped read-only review through codex/claude-code | Yes, except dry-run |
-| `/delegate:run [options] <task>` | Codex general task | Yes |
-| `/delegate:doctor --backend <backend>` | Selected-backend diagnostics and capability description | No; CLI status checks only |
+| `/delegate:review` | Scoped read-only review through `codex` / `claude-code` / `agy` / `auto` | Yes, except dry-run |
+| `/delegate:run [options] <task>` | General task on Codex or AGY (`--backend codex\|agy`) | Yes |
+| `/delegate:doctor --backend <backend>` | Selected-backend diagnostics and capability description (`codex` / `claude-code` / `agy`) | No; CLI status checks only |
 | `/delegate:help` | Options, examples, limitations, and troubleshooting | No |
 | `/delegate:delegate-routing` | Routing-criteria skill, callable when supported by the host | No; a new model proposal needs confirmation, existing scope authorization does not |
 
 ```text
 /delegate:review --backend claude-code --paths src/payments --model sonnet
+/delegate:review --backend agy --paths src/payments --model gemini-4-carbon-low
 /delegate:run --write Fix the null dereference using the agreed approach; run relevant tests and report results
+/delegate:run --backend agy --write Fix the null dereference using the agreed approach; run relevant tests and report results
 /delegate:run --model <model-slug> --effort high Trace the login flow
 ```
 
-The execution options from `--resumable` through `--rules-file` apply only to the Codex backend of `/delegate:run`; the Claude Code backend performs read-only review only and does not accept them. Full usage and authorization rules are in the [run reference](plugins/delegate/references/run.md) (Chinese).
+The execution options from `--resumable` through `--rules-file` apply to the Codex and AGY backends of `/delegate:run`; the Claude Code backend performs read-only review only and does not accept them. Full usage and authorization rules are in the [run reference](plugins/delegate/references/run.md) (Chinese).
 
 | Option | Contract |
 |---|---|
@@ -176,13 +169,12 @@ The execution options from `--resumable` through `--rules-file` apply only to th
 | `--write` | `workspace-write` sandbox; explicit user authorization in the current turn is required; it does not commit, the caller does |
 | `--model <slug>` | Passed to the selected backend unchanged; omission uses Codex configuration. The entry point first rejects invalid syntax and values from the other backend's model family (and Claude's `opusplan`) with exit status 64; unknown slugs with valid syntax fail in the selected CLI |
 | `--effort <level>` | Pass reasoning effort through; valid values depend on the model and CLI version |
-| `--resumable` | Resumable mode: Codex may stop to ask the user (`status=needs-input`) and can be resumed after a timeout; see [Resumable delegation](plugins/delegate/README.en.md#resumable-delegation) |
+| `--resumable` | Resumable mode: Codex and AGY may stop to ask the user (`status=needs-input`) and can be resumed after a timeout; see [Resumable delegation](plugins/delegate/README.en.md#resumable-delegation) |
 | `--resume <runId>` | Resume the latest round of a resumable run whose status is needs-input or timeout, with the user's own answer |
 | `--continue <runId>` | Dispatch the next task after a round with status done on a `--resumable` chain (interface 1.3) |
 | `--timeout <seconds>` | Lift the deadline to 541–7200 seconds (default 540); whenever it is given, call it in the host's background mode; see [Long tasks](plugins/delegate/README.en.md#long-tasks) |
 | `--strict` | The final answer's first line must be `DONE:`, `NEED_USER:`, or `TIME_UP:`; a missing marker yields `status=unmarked` and exit 1; see [Result file](plugins/delegate/README.en.md#result-file) |
-| `--check "<command>"` | After a run ends with done, run the check command at the repository root without a shell and record the result in the result file; the command may only come from project check commands the user approved |
-| `--authorized-by <file>` | Requires `--write`: record the path and sha256 of a pre-granted write authorization file; the whole chain must use the same file; see [Checks and pre-granted write authorization](plugins/delegate/README.en.md#checks-and-pre-granted-write-authorization) for when it applies |
+| `--authorized-by <file>` | Requires `--write`: record the path and sha256 of a pre-granted write authorization file; the whole chain must use the same file; see [Pre-granted write authorization](plugins/delegate/README.en.md#pre-granted-write-authorization) for when it applies |
 | `--rules-file <file>` | Place a rules section for this delegation only (at most 16 KiB) into the prompt verbatim; see [Rules section](plugins/delegate/README.en.md#rules-section) |
 | `--` | End option parsing so a task may begin with `-` |
 | `--help` / `-h` | Local wrapper usage without Codex; this is not an additional session command |
@@ -195,18 +187,19 @@ bash /path/to/delegate-plugin/plugins/delegate/scripts/codex-exec.sh --write "Ap
 
 Set the Claude Bash tool timeout to `600000` milliseconds. The wrapper's Codex execution deadline defaults to **540 seconds**. `DELEGATE_TIMEOUT_SECONDS` can only shorten the default (a positive integer; larger values count as 540, and invalid or non-positive values fall back to 540). `--timeout <seconds>` lifts the deadline to 541–7200 seconds and ignores that variable, and it must be called in the host's background mode with a wait for the completion notice (anything above 540 seconds needs the background; do not judge by the 600-second foreground limit of the Claude Code Bash tool); see [Long tasks](plugins/delegate/README.en.md#long-tasks). Each authentication probe has a 5-second limit. On abort (deadline or TERM/INT/HUP), Codex is frozen first and all of its descendant process groups are reclaimed, including shell commands that changed process group or session; each step sends TERM, waits at most 2 seconds, then forces termination, and the cleanup result (descendant list, whether any survived, survivor PIDs) is printed to stderr. The execution deadline excludes preflight checks and subsequent Git inspection. Background processes Codex leaves after exiting normally are not guaranteed to be reclaimed.
 
-## Dual-backend read-only review (v0.5.0)
+## Three-backend read-only review
 
-v0.5.0 commands are review/run/doctor/help. Both hosts share their definitions; actual host names follow the loaded command list. The old v0.4.0 `/delegate:delegate` is removed: migrate general tasks to run and structured reviews to review. Legacy script calls remain valid; source changes do not update caches.
+Commands are review/run/doctor/help. The hosts share their definitions; actual host names follow the loaded command list. The old v0.4.0 `/delegate:delegate` is removed: migrate general tasks to run and structured reviews to review. Legacy script calls remain valid; source changes do not update caches.
 
 ```text
 /delegate:review --backend claude-code --paths src/payments --model sonnet
 /delegate:review --backend codex --base main --head HEAD
+/delegate:review --backend agy --paths src/payments --model gemini-4-carbon-low
 /delegate:review --paths src/payments --module payments --spec spec/payments.md --plan tasks/payments/plan.md --dry-run
 /delegate:review --context /path/review.json
 ```
 
-Paths/module default to HEAD; workspace content requires explicit changes (staged/unstaged/working-tree). Untracked requires include-untracked with working-tree. Base/head selects a fixed commit diff; without paths, only changed files are selected. Paths/exclude/spec/plan/criterion are repeatable and root-relative; repo selects the worktree. Context is mutually exclusive with scope shortcuts. Dry-run shows hashes/scope/permissions without models, authentication checks or review conclusions. Terminal entry is `delegate-exec.sh review [options]`. See the [interface contract](spec/claude-review.md).
+Paths/module default to HEAD; workspace content requires explicit changes (staged/unstaged/working-tree). Untracked requires include-untracked with working-tree. Base/head selects a fixed commit diff; without paths, only changed files are selected. Paths/exclude/spec/plan/criterion are repeatable and root-relative; repo selects the worktree. Context is mutually exclusive with scope shortcuts. Dry-run shows hashes/scope/permissions without models, authentication checks or review conclusions. Terminal entry is `delegate-exec.sh review [options]`. See the [review specification](docs/en/SPEC-claude-review.md).
 
 
 Select backend independently of model and host:
@@ -214,11 +207,15 @@ Select backend independently of model and host:
 ```bash
 /bin/bash /path/to/delegate-plugin/plugins/delegate/scripts/delegate-exec.sh --backend claude-code --review-context /path/review.json --model sonnet "Review the specified scope"
 /bin/bash /path/to/delegate-plugin/plugins/delegate/scripts/delegate-exec.sh --backend codex --review-context /path/review.json "Review the same scope"
+/bin/bash /path/to/delegate-plugin/plugins/delegate/scripts/delegate-exec.sh --backend agy --review-context /path/review.json "Review the same scope"
 ```
 
-Claude requires explicit scope through review shortcuts or advanced context JSON, supports read-only review only, rejects `--write` / `--effort`, defaults to 12 turns, and accepts an optional estimated budget. Both backends receive the same fixed context, snapshot and result contract. The current path is Mac native only, requiring original Claude ≥2.1.295 (the inspected baseline), Node ≥22.12.0, srt 0.0.79 and an available user GUI launchd domain. macOS 15.7.3 arm64 was tested; kernel capability failures stop execution without reduced cleanup.
+All three backends share the same fixed context, snapshot, and result contract, each using its own CLI's native read-only boundary:
+- **Codex**: `read-only` sandbox with `approval_policy="never"`.
+- **Claude Code**: official Claude ≥2.1.295, read-only review only, rejecting `--write` / `--effort` (defaults to 12 turns with optional budget), using native `--safe-mode`, `--restricted`, tool allowlists / `--disallowedTools` write restrictions, and bounded process-group execution.
+- **Antigravity (AGY)**: `--mode plan --sandbox --output-format json --json-schema`.
 
-Resolve `claude`, `node` and `srt` from PATH, or specify existing absolute executables with `DELEGATE_CLAUDE_BIN`, `DELEGATE_NODE_BIN` and `DELEGATE_SRT_BIN`, for example prefixing the command with `DELEGATE_SRT_BIN=/absolute/existing/srt`. Reuse original local CLI authentication without credential copying, installation, upgrades, login or global changes. Old guest configuration is explicitly rejected. V1 rejects custom auth directories, API/provider environment overrides and local managed configuration instead of silently changing authentication. Missing conditions never switch backend. See the [claude-review contract](docs/en/SPEC-claude-review.md#executable-json-examples-and-configuration). `/delegate:doctor --backend claude-code` checks runtime dependencies, CLI and existing authentication inside the same Mac read-only boundary, without a model and Codex authentication cannot block this path.
+Resolve `claude` and `agy` from PATH, or specify existing absolute executables with `DELEGATE_CLAUDE_BIN` and `DELEGATE_AGY_BIN`, for example prefixing the command with `DELEGATE_CLAUDE_BIN=/absolute/existing/claude`. Claude reuses original local CLI authentication without credential copying, installation, upgrades, login or global changes, and rejects custom auth directories, API/provider environment overrides, and local managed configuration; missing conditions never switch backend. See the [claude-review contract](docs/en/SPEC-claude-review.md#executable-json-examples-and-configuration) and [AGY backend contract](docs/en/SPEC-agy-backend.md). `/delegate:doctor --backend claude-code` and `/delegate:doctor --backend agy` check CLI readiness and boundaries without a model, and Codex authentication cannot block them.
 
 Common reports separate execution status from review outcome and include reviewed/unreviewed scope and locatable evidence. Empty/invalid output, denials, limits or partial coverage never mean no findings. Final reports and safe diagnostic logs are separate under private `${TMPDIR:-/tmp}/delegate-review/`, retaining at most 50 groups; normal returns exclude raw process output. Normal real reviews succeeded in both directions; menu-to-script execution and dry-run were verified. Active model Write/recursion, auth refresh, natural abnormal helpers and long-term stability remain unverified. Additional live acceptance requires separate authorization.
 
@@ -305,20 +302,17 @@ Uninstalling does not roll back previous changes to your project. Temporary logs
 | Command not found | Check loaded plugins, namespaces, and installation source; start a new session after updating, or load source with `--plugin-dir` during development |
 | Codex missing or version command fails | Run `codex --version`; fix installation and PATH |
 | Not signed in, API-key login, or unrecognized authentication | Run `codex login status`, then `codex login` to sign in with ChatGPT |
-| No delegation proposal appears automatically | Not a fault: since v0.5.0 the plugin does not remind on every prompt, and a proposal appears only when you explicitly ask to delegate. State the task you want delegated, or use `/delegate:run` or `/delegate:review`; if you suspect a readiness problem, run `/delegate:doctor` to refresh the cache and read its report |
+| No delegation proposal appears automatically | Not a fault: since v0.5.0 the plugin does not remind on every prompt, and a proposal appears only when you explicitly ask to delegate. State the task you want delegated, or use `/delegate:run` or `/delegate:review`; if you suspect a readiness problem, run `/delegate:doctor` on demand and read its report |
 | Not a Git working tree (64) | Enter the target Git repository; there is no non-Git bypass option |
 | Invalid arguments (64) | Read `/delegate:help` or script `--help`; pass the task as one argument when running the script directly |
 | Timeout (124) | Inspect the log tail and Git state, check task size, and decide manually whether to retry |
 | Failure or empty answer | Inspect errors, log paths, and actual diffs; failed-task edits are not automatically reverted |
 | Waiting for confirmation without doing the task | Inspect effective global/project AGENTS.md rules and exempt non-interactive execution from workflow sections intended only for interactive sessions |
 | review reports a missing scope (64) | Provide one of `--paths`, `--base`, `--changes`, or `--context`; the whole project is never scanned automatically. Add `--dry-run` first to preview the resolved scope |
-| Claude backend preconditions fail (127) | Run `/delegate:doctor --backend claude-code`; check the `claude`, `node`, and `srt` versions (requirements and install commands are in [Prerequisites](#prerequisites)), and if needed set existing absolute paths with `DELEGATE_CLAUDE_BIN`, `DELEGATE_NODE_BIN`, or `DELEGATE_SRT_BIN`. It never falls back to Codex |
+| Claude / AGY backend preconditions fail (127) | Run `/delegate:doctor --backend claude-code` or `/delegate:doctor --backend agy`; check `claude` / `agy` versions and executable permissions (requirements are in [Prerequisites](#prerequisites)), and if needed set existing absolute paths with `DELEGATE_CLAUDE_BIN` or `DELEGATE_AGY_BIN`. It never falls back to another backend |
 | Claude backend reports `native_authentication_environment_unverified` | The environment sets a custom auth directory, API key/token, third-party provider, or an `ANTHROPIC_BASE_URL` pointing anywhere other than the official endpoint. List only the variable names with `env \| cut -d= -f1 \| grep -E '^(ANTHROPIC_\|CLAUDE_)'` (a plain `env \| grep` prints secret values to the terminal; do not paste environment output into an Issue either), then unset them in your terminal before rerunning. The `ANTHROPIC_BASE_URL=https://api.anthropic.com` (official default) that Claude Desktop sessions carry is accepted and does not trigger this error |
-| Claude backend reports `macos_required` or a diagnostic starting with `launchd_` or `macos_process_api_` | The Claude backend supports only macOS, starts a temporary job in the current user's GUI launchd domain, and checks the process boundary through kernel process interfaces. Non-macOS reports `macos_required`; when `launchctl` cannot be called, cannot observe, or fails to start the job (possible in SSH, tmux, or other sessions without a graphical login; which code each case yields has not been tested individually) it reports `launchd_control_unavailable`, `launchd_observation_unverified`, or `launchd_start_failed`; a failed kernel interface check reports `macos_process_api_unavailable`, `macos_process_api_unverified`, or `process_identity_unverified`. review exits 127, and `/delegate:doctor --backend claude-code` prints `条件不足：<diagnostic>` (conditions missing). Retry from a terminal or Claude Code on a Mac with a graphical login, or use `--backend codex`; there is no automatic fallback |
-| Codex review reports `codex_inline_input_limit` | Review input exceeds 1 MiB and is neither truncated nor split automatically; review in smaller runs with narrower `--paths` or added `--exclude` |
+| Codex review reports `codex_inline_input_limit` (or AGY reports `agy_inline_input_limit`) | Review input exceeds 1 MiB and is neither truncated nor split automatically; review in smaller runs with narrower `--paths` or added `--exclude` |
 | Codex review reports `codex_turn_failed` (possibly with `codex_output_schema_rejected`) | Codex started, but the server or CLI failed this turn; the report keeps fixed codes only, without the error text. `codex_output_schema_rejected` means the model service rejected the review result schema, which is what happened in v0.8.4 and earlier (every Codex review failed); upgrade to v0.8.5 or later. Otherwise check `codex login status`, quota and network, then decide manually whether to retry |
-| Claude backend reports `claude_api_tls_untrusted` (often with `claude_api_server_error`) | The sandboxed claude does not trust the TLS certificate it receives for the Anthropic API. A common cause is a network that decrypts TLS, such as Cloudflare WARP or a corporate proxy. Since v0.8.6, every run automatically adds, read-only, the certificates the admin or user has **explicitly marked as trusted** to the sandboxed claude, so this is usually gone; if it still appears, run `/delegate:doctor --backend claude-code` to see how many certificates were exported, and check that the network's root certificate is set to "Always Trust" in Keychain Access. You can also exclude the Anthropic domains from decryption in that network's admin settings, or use `--backend codex`. delegate never opens srt's trustd access or widens the network allowlist |
-| Claude backend reports `system_trust_export_unavailable` (non-fatal) | Exporting the explicitly trusted system certificates failed (the `security` command failed or timed out, its output could not be parsed, or there were more than 64 certificates / 1 MiB). No certificate was added this time; the review still runs and the sandbox uses only the CLI's bundled public roots. Act only if `claude_api_tls_untrusted` follows: check that `/usr/bin/security trust-settings-export -d` runs normally |
 | review reports `repository_has_no_commits` (127, also with `--dry-run`) | The repository has no commits yet (no HEAD) and no model was started. `/delegate:review` requires an existing commit, and `--changes working-tree --include-untracked` does not get around it; `git add` the files to review and `git commit` once, then review again. v0.8.3 and earlier report `git_probe_failed` in the same case |
 | review reports `fingerprint_inputs_inconsistent` (127) | While reviewing the changes between two commits, the file entries git returned did not match the files to review; to avoid a partial fingerprint no model was started. This should not normally happen; check that both commits exist and the repository did not change during the review, then retry once. If it persists, report the command (without private paths) in Issues |
 | review reports `previous_report_unreadable`, `previous_report_invalid` or `previous_report_scope_mismatch` (127) | The previous report given to `--previous-report` cannot be read or is not JSON, has the wrong structure or no conclusion, or covers a different scope (`--paths`/`--exclude`, the baseline mode and, for `commits`, `--base` must match the previous round); no model was started. Use the JSON report saved from the previous `/delegate:review` standard output with the same scope options |
@@ -339,7 +333,7 @@ doctor refreshes the temporary cache and does not modify project files. Its heur
 | detection | Shared basic checks, identity-bound cache, atomic writes, doctor | `backend.py` + `detect.py` + shell entry points |
 | routing | Optional criteria and confirmation rules for explicit delegation requests | Commands + delegate-routing skill; silent legacy prompt/route entries |
 
-v0.5.0 does not register UserPromptSubmit or probe/remind on every prompt. SessionStart silently refreshes readiness; doctor reports it on demand. The cache lasts 8 hours and is bound to the CLI path, Codex home, plugin root, and version. Future timestamps, old formats, identity changes, and invalid files invalidate it. Cached readiness does not guarantee current authentication; execution always checks login again.
+v0.21.0 removes both `UserPromptSubmit` and `SessionStart` cold-start background probing, so nothing probes on every prompt or session start; readiness checks run on demand via `/delegate:doctor` (the Codex basic-check cache lasts 8 hours and is bound to the CLI path, Codex home, plugin root, and version; future timestamps, old formats, identity changes, and invalid files invalidate it; execution always checks login again).
 
 See the [documentation index](docs/en/README.md) for reading order and language pairs. Read [Design](docs/en/DESIGN.md) for rationale and the [capability map](docs/en/capability-map.md) for module responsibilities. Exact contracts are in the [channel](docs/en/SPEC-channel.md), [detection](docs/en/SPEC-detection.md), and [routing](docs/en/SPEC-routing.md) specifications. Release changes are in [v0.21.0](docs/en/releases/v0.21.0.md), [v0.20.0](docs/en/releases/v0.20.0.md), [v0.19.0](docs/en/releases/v0.19.0.md), [v0.18.0](docs/en/releases/v0.18.0.md), [v0.17.0](docs/en/releases/v0.17.0.md), [v0.16.0](docs/en/releases/v0.16.0.md), [v0.15.0](docs/en/releases/v0.15.0.md), [v0.14.0](docs/en/releases/v0.14.0.md), [v0.13.2](docs/en/releases/v0.13.2.md), [v0.13.1](docs/en/releases/v0.13.1.md), [v0.13.0](docs/en/releases/v0.13.0.md), [v0.12.6](docs/en/releases/v0.12.6.md), [v0.12.5](docs/en/releases/v0.12.5.md), [v0.12.4](docs/en/releases/v0.12.4.md), [v0.12.3](docs/en/releases/v0.12.3.md), [v0.12.2](docs/en/releases/v0.12.2.md), [v0.12.1](docs/en/releases/v0.12.1.md), [v0.12.0](docs/en/releases/v0.12.0.md), [v0.11.0](docs/en/releases/v0.11.0.md), [v0.10.0](docs/en/releases/v0.10.0.md), [v0.9.0](docs/en/releases/v0.9.0.md), [v0.8.6](docs/en/releases/v0.8.6.md), [v0.8.5](docs/en/releases/v0.8.5.md), [v0.8.4](docs/en/releases/v0.8.4.md), [v0.8.3](docs/en/releases/v0.8.3.md), [v0.8.2](docs/en/releases/v0.8.2.md), [v0.8.1](docs/en/releases/v0.8.1.md), [v0.8.0](docs/en/releases/v0.8.0.md), [v0.7.1](docs/en/releases/v0.7.1.md), [v0.7.0](docs/en/releases/v0.7.0.md), [v0.6.0](docs/en/releases/v0.6.0.md), [v0.5.3](docs/en/releases/v0.5.3.md), [v0.5.2](docs/en/releases/v0.5.2.md), [v0.5.1](docs/en/releases/v0.5.1.md), and [v0.5.0](docs/en/releases/v0.5.0.md); subsequent changes are in [Unreleased](docs/en/releases/unreleased.md).
 
@@ -353,7 +347,7 @@ Run the free offline validation from the **repository root**:
 /bin/bash scripts/validate.sh
 ```
 
-The entry point covers syntax, manifest required fields, evaluator self-tests, three shell product suites, 34 loop-registered Python regression suites (`reap-fake-endpoint` is skipped when codex is not installed locally), the source-discovery regression and the isolation policy-only suite. v0.15.0 release validation passed 608 Python, 53 shell and 19 eval cases. Actual OS, host and live-model evidence is recorded separately, without labeling it as offline coverage. The free aggregate validation makes no model requests. Doctor rule tests now supply their own CLI stub, synthetic login state, and temporary log, without depending on an outer Codex installation or login. The [actual F8 fix verification in Chinese](docs/verification/2026-10-08-f8-applied.md) covers absent outer CLI and rejected outer login.
+The entry point covers syntax, manifest required fields, skill frontmatter, Bash 3.2 compatibility, evaluator self-tests, three shell product suites, 28 loop-registered Python regression suites (`reap-fake-endpoint` is skipped when codex is not installed locally), and repository script/manifest consistency regressions. v0.21.0 passed the full offline `scripts/validate.sh` run and `claude plugin validate`. Actual OS, host and live-model evidence is recorded separately, without labeling it as offline coverage. The free aggregate validation makes no model requests. Doctor rule tests now supply their own CLI stub, synthetic login state, and temporary log, without depending on an outer Codex installation or login. The [actual F8 fix verification in Chinese](docs/verification/2026-10-08-f8-applied.md) covers absent outer CLI and rejected outer login.
 
 See [Contributing](CONTRIBUTING.en.md) for development conventions, individual tests, paid live verification, and bilingual maintenance. Use [GitHub Issues](https://github.com/haigeerlab/delegate-plugin/issues) for problems and suggestions; follow the next section to report a bug.
 

@@ -4,6 +4,8 @@
 
 简体中文 | [English](../docs/en/SPEC-integration-interface.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：接口版本为 `1.12`，支持三后端（`codex`、`claude-code`、`agy`）；`v0.21.0` 已撤除 `srt`/`launchd` 重隔离层、`--check`（`run.check`）与 `SessionStart` 探测，回归各 CLI 原生只读边界。下方保留首版原文及后续增量记录。
+
 2026-10-17 起草，同日经用户批准。起因是生态接缝建议（spec-guard 在检查点提示可用 `/delegate:review` 做只读复核，decision-inbox 引用审查结论）。本模块只让 delegate 把已有能力和已有报告格式写成别的插件可以按版本依赖的说明，不新增审查行为。
 
 ## 前提（已于 2026-10-17 经用户确认 A1–A5）
@@ -84,11 +86,15 @@ docs/releases/unreleased.md                → 记一条待发行说明
 | `schema_version` | 固定 `1` |
 | `execution_status` | `completed` / `conditions_missing` / `failed` / `timed_out` / `cancelled` |
 | `review_outcome` | `findings` / `no_findings_in_scope` / `inconclusive` |
-| `backend` | `codex` / `claude-code` |
+| `backend` | `codex` / `claude-code` / `agy`（仅 `reviewer.selection == "none"` 的「未审」报告为 `null`） |
+| `criteria` | 接口 1.7 起：`severity-v1`、`design-v1` 或 `delivery-v2` |
+| `reviewer` | 接口 1.7 起（1.9 扩展三厂商）：`{vendor, backend, same_vendor, selection}` |
 | `scope.paths`、`scope.baseline`、`scope.diff_sha256`、`scope.files` | 审查对象与指纹：范围、基准、diff 摘要、每个文件的 sha256 |
+| `scope.fingerprint` | 接口 1.4 起：`{algorithm, sha256, paths}`；只在基准为 `commits` 时有值，其他基准为 `null` |
 | `reviewed` | 实际审完的文件 |
 | `unreviewed[]` | `{path, reason}`，未审文件及原因 |
-| `findings[]` | `{title, file, line, trigger, impact, evidence, suggestion, unverified}`，`line` 可为 `null` |
+| `findings[]` | `{title, file, line, trigger, impact, evidence, suggestion, unverified, severity}`（`line` 可为 `null`；`severity` 自 1.5 起为 `blocking` / `suggestion`；`--profile design` 可附加 `downgraded`） |
+| `recheck` | 接口 1.5 起：不带 `--previous-report` 时为 `null`；带时为 `{previous_report_sha256, previous_fingerprint, items}` |
 | `limitations` | 限制说明文本 |
 | `model_source` | 接口 1.8 起：本次模型的来源，`explicit`／`config`／`host_default` |
 | `decisions` | 接口 1.12 起：不带 `--decisions-file` 时为 `null`；带时为 `{sha256, count}` |

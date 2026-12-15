@@ -186,7 +186,7 @@ if [ "${AUTH_GIVEN}" -eq 1 ]; then
     printf 'delegate: --authorized-by requires --write\n' >&2
     exit 64
   fi
-  # Only the file's identity is recorded; delegate cannot verify what it says (run-check).
+  # Only the file's identity is recorded; delegate cannot verify what it says.
   AUTH_INFO="$(python3 -B "${SCRIPT_DIR}/run_state.py" authorization "${AUTH_FILE}")" || exit 64
   AUTH_PATH="$(printf '%s\n' "${AUTH_INFO}" | sed -n 1p)"
   AUTH_SHA="$(printf '%s\n' "${AUTH_INFO}" | sed -n 2p)"

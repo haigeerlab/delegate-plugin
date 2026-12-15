@@ -2,6 +2,8 @@
 
 [简体中文](../../decisions/ADR-004-native-mac-review.md)
 
+> **Status update (superseded in `v0.21.0`, PR `#105`/`#106`)**: The Mac `launchd` coalition, `srt 0.0.79`, and `system_trust_export` layer described here was removed in `v0.21.0`; Claude Code review now uses the native CLI read-only boundary (`review_native.py`, alongside three backends: Codex / Claude Code / AGY). Historical text is preserved below.
+
 Date: 2026-10-10. Current source uses this decision; real model acceptance is incomplete. The user explicitly narrowed support to the current native Mac and requested continued implementation. This replaces ADR-003 guest deployment requirements, not historical failures, and does not authorize installation, model calls or Git delivery.
 
 ## Problem and decision

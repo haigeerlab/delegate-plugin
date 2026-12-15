@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/claude-review.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: The `srt`, `Node.js`, `launchd`, certificate-export heavy isolation layer, and `SessionStart` cold-start probing were removed in `v0.21.0`; Claude Code review now uses the native CLI read-only boundary (`--safe-mode` + disallowed write tools + bounded process-group execution) across three backends (Codex / Claude Code / AGY). Historical specification text is preserved below.
+
 **Approval mode (2026-10-25):** the Codex review backend call always passes `-c approval_policy="never"`; see revision R2 in [run-resume](SPEC-run-resume.md). The rest of the review contract is unchanged.
 
 **Current release, 2026-11-18:** v0.8.6 is a patch release implementing "Sandbox certificate trust" in this specification: Claude backend reviews automatically add the explicitly trusted system certificates for the sandboxed claude through a read-only file and `NODE_EXTRA_CA_CERTS`, reporting the non-fatal `system_trust_export_unavailable` on failure; the interface stays 1.3, the network allowlist is unchanged and real acceptance CR-14 has not been run; see the [release notes](releases/v0.8.6.md). Free validation passed 343 Python / 53 shell / 19 eval.

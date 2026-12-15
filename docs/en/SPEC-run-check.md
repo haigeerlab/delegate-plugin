@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/run-check.md) | English
 
+> **Status update (`v0.21.0`, PR `#106`)**: `--check` (`run_check.py` / post-run external checks) was retired and removed in `v0.21.0`; the `--authorized-by` pre-granted write authorization contract remains active for both Codex and AGY execution backends. Historical specification text is preserved below.
+
 Drafted 2026-10-27; approved by the user on 2026-10-27, in the user's words: 「批准 run-result、run-continue、run-longrun、run-check、run-rules 五份 Spec，开始写英文页和 Plan。」 — "Approve the five Specs run-result, run-continue, run-longrun, run-check and run-rules, and start the English pages and the Plan." It corresponds to items 4 and 5 and decision point 3 of ecosystem proposal S38, which the user approved on 2026-10-27, in the user's words: 「……写入授权按有条件折中……」 — "…write authorization takes the conditional compromise…" (full text in [run-result](SPEC-run-result.md)). The proposal's guard clause (originally in Chinese): "`--check` runs outside the sandbox with your permissions, so the command may only come from the checkCommand or quickCheckCommand in the project configuration that you approved, and may not be assembled on the fly by Codex or a module session."
 
 ## Premises (confirmed by the user on 2026-10-27; the ones this module uses)

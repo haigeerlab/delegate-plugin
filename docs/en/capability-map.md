@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/CAPABILITY-MAP.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: Core skills were slimmed to 3, and `SessionStart` cold-start probing, the `srt`/`launchd` heavy isolation layer, and `--check` (`run_check`) were removed; all three backends (Codex / Claude Code / AGY) now use native CLI read-only/workspace-restricted sandboxes. The module table below preserves historical evolution.
+
 ## Goal
 
 The current implementation delegates settled execution and investigation to Codex CLI, separates process logs, and returns the final answer with Git evidence for writes. This independent marketplace does not depend on Spec Guard or agent-skills at runtime.

@@ -4,6 +4,8 @@
 
 简体中文 | [English](../docs/en/SPEC-run-check.md)
 
+> **状态更新（`v0.21.0`，PR `#106`）**：`--check`（`run_check.py` / 沙箱外检查命令）已于 `v0.21.0` 下线移除；`--authorized-by` 事先写入授权契约保留，适用于 Codex 与 AGY 两个执行后端。以下保留历史规格原文。
+
 2026-10-27 起草；用户 2026-10-27 批准，原话：「批准 run-result、run-continue、run-longrun、run-check、run-rules 五份 Spec，开始写英文页和 Plan。」对应生态方案 S38 第 4、5 项与决定点 3，用户 2026-10-27 批准原话：「……写入授权按有条件折中……」（全文见 [run-result](run-result.md)）。方案的守门条款：「`--check` 在沙箱外以你的权限执行，所以命令只能来自项目配置里你批过的 checkCommand 或 quickCheckCommand，不能由 Codex 或模块会话临时拼。」
 
 ## 前提（2026-10-27 用户确认，本模块用到的几条）

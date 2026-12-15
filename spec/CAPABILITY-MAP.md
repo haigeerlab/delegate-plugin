@@ -2,6 +2,8 @@
 
 简体中文 | [English](../docs/en/capability-map.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：已精简常驻 Skill（保留 3 个核心 Skill）并撤除 `SessionStart` 冷启动探测、`srt`/`launchd` 重隔离层与 `--check`（`run_check`），三后端（Codex / Claude Code / AGY）均回归 CLI 原生只读/受限工作区沙箱。以下能力表保留各模块历史演进记录。
+
 ## 目标
 
 当前实现将已定方案的执行与查证交给 Codex CLI，隔离过程日志，并返回最终答复与写模式 Git 证据。独立 marketplace；产品运行不依赖 Spec Guard 或 agent-skills。

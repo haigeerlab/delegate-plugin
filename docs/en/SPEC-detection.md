@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/detection.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: `SessionStart` cold-start background probing and the `srt`/`launchd` preflight for Claude were removed in `v0.21.0`; `/delegate:doctor` checks Codex, Claude Code (native CLI read-only boundary), AGY, and `--reviewers` on demand. Historical specification text is preserved below.
+
 
 This cache and original doctor remain Codex-specific. New `review_doctor.py --backend claude-code` checks srt/Node, CLI version/capabilities and existing authentication in the same native Mac read-only/process boundary. It never invokes Codex, alters its cache, installs/logs in or calls a model. Real models/tools/quota remain unverified; reviews use the same boundary; see [claude-review](SPEC-claude-review.md). Codex auth failure cannot block explicit selection.
 

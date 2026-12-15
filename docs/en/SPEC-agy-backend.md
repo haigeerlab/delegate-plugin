@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/agy-backend.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: `--check` (`run_check` / `BACKENDS['agy']['check']`) and `SessionStart` cold-start probing (`--agy-session-start`) were removed in `v0.21.0`; all three backends (Codex / Claude Code / AGY) now rely on native CLI read-only/workspace-restricted sandbox boundaries. Historical text is preserved below.
+
 ## Goal
 
 Integrate the Antigravity CLI (`agy`) as the third explicit executor backend (`--backend agy`) for `delegate`, enabling mutual delegation across Claude Code, Codex, and Antigravity (AGY). Supports `review` (read-only), `run` (general execution with `--write`, resume/continue chains, long tasks, result files, `--check`, `--authorized-by`, `--rules-file`), `doctor --backend agy`, and three-vendor `--backend auto` (`openai` / `anthropic` / `google`). Bumps `interface.json` additively to `1.9`.

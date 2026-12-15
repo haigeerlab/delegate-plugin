@@ -261,7 +261,7 @@ def _authorization_state(path):
 
 
 def authorization_entry(path, write):
-    """The result file's record of where write authorization came from (run-check)."""
+    """The result file's record of where write authorization came from."""
     if not write:
         return None
     granted = authorization_file(path)[0] if path else None

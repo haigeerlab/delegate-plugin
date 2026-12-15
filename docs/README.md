@@ -33,9 +33,19 @@ delegate 的默认文档语言为简体中文。英文对应页覆盖当前维�
 | 结果文件 | [结果文件规格](../spec/run-result.md) | [Run-result specification](en/SPEC-run-result.md) |
 | 接着派任务 | [续接规格](../spec/run-continue.md) | [Run-continue specification](en/SPEC-run-continue.md) |
 | 长任务 | [长任务规格](../spec/run-longrun.md) | [Run-longrun specification](en/SPEC-run-longrun.md) |
-| 检查与写入授权 | [检查规格](../spec/run-check.md) | [Run-check specification](en/SPEC-run-check.md) |
+| 写入授权（`--check` 已于 v0.21.0 退役） | [检查与授权规格](../spec/run-check.md) | [Run-check specification](en/SPEC-run-check.md) |
 | 规则片段 | [规则片段规格](../spec/run-rules.md) | [Run-rules specification](en/SPEC-run-rules.md) |
+| 补丁指纹 | [补丁指纹规格](../spec/review-fingerprint.md) | [Review-fingerprint specification](en/SPEC-review-fingerprint.md) |
+| 发现严重程度 | [发现严重程度规格](../spec/review-severity.md) | [Review-severity specification](en/SPEC-review-severity.md) |
+| 复审对照 | [复审对照规格](../spec/review-recheck.md) | [Review-recheck specification](en/SPEC-review-recheck.md) |
+| 快照复审 | [快照复审规格](../spec/review-snapshot-recheck.md) | [Review-snapshot-recheck specification](en/SPEC-review-snapshot-recheck.md) |
+| 技术方案审查判据 | [方案判据规格](../spec/design-review-criteria.md) | [Design-review-criteria specification](en/SPEC-design-review-criteria.md) |
+| 第二审查者选择 | [第二审查者规格](../spec/reviewer-selection.md) | [Reviewer-selection specification](en/SPEC-reviewer-selection.md) |
+| 默认模型配置 | [默认模型规格](../spec/default-model.md) | [Default-model specification](en/SPEC-default-model.md) |
+| 发版准备（即将退役，改由 `autopilot solo-release`） | [发版准备规格](../spec/release-prepare.md) | [Release-prepare specification](en/SPEC-release-prepare.md) |
+| 验证提速 | [验证提速规格](../spec/validate-speed.md) | [Validate-speed specification](en/SPEC-validate-speed.md) |
 | AGY 后端 | [AGY 后端规格](../spec/agy-backend.md) | [AGY backend specification](en/SPEC-agy-backend.md) |
+| 已决取舍透传 | [已决取舍规格](../spec/review-decisions.md) | [Review-decisions specification](en/SPEC-review-decisions.md) |
 | 当前发行 | [v0.21.0](releases/v0.21.0.md) | [v0.21.0](en/releases/v0.21.0.md) |
 | 后续变化 | [未发布记录](releases/unreleased.md) | [Unreleased](en/releases/unreleased.md) |
 | 旧版发行记录 | [v0.20.0](releases/v0.20.0.md)、[v0.19.0](releases/v0.19.0.md)、[v0.18.0](releases/v0.18.0.md)、[v0.17.0](releases/v0.17.0.md)、[v0.16.0](releases/v0.16.0.md)、[v0.15.0](releases/v0.15.0.md)、[v0.14.0](releases/v0.14.0.md)、[v0.13.2](releases/v0.13.2.md)、[v0.13.1](releases/v0.13.1.md)、[v0.13.0](releases/v0.13.0.md)、[v0.12.6](releases/v0.12.6.md)、[v0.12.5](releases/v0.12.5.md)、[v0.12.4](releases/v0.12.4.md)、[v0.12.3](releases/v0.12.3.md)、[v0.12.2](releases/v0.12.2.md)、[v0.12.1](releases/v0.12.1.md)、[v0.12.0](releases/v0.12.0.md)、[v0.11.0](releases/v0.11.0.md)、[v0.10.0](releases/v0.10.0.md)、[v0.9.0](releases/v0.9.0.md)、[v0.8.6](releases/v0.8.6.md)、[v0.8.5](releases/v0.8.5.md)、[v0.8.4](releases/v0.8.4.md)、[v0.8.3](releases/v0.8.3.md)、[v0.8.2](releases/v0.8.2.md)、[v0.8.1](releases/v0.8.1.md)、[v0.8.0](releases/v0.8.0.md)、[v0.7.1](releases/v0.7.1.md)、[v0.7.0](releases/v0.7.0.md)、[v0.6.0](releases/v0.6.0.md)、[v0.5.3](releases/v0.5.3.md)、[v0.5.2](releases/v0.5.2.md)、[v0.5.1](releases/v0.5.1.md)、[v0.5.0](releases/v0.5.0.md)、[v0.4.0](releases/v0.4.0.md)、[v0.3.1（历史）](releases/v0.3.1.md) | [v0.20.0](en/releases/v0.20.0.md), [v0.19.0](en/releases/v0.19.0.md), [v0.18.0](en/releases/v0.18.0.md), [v0.17.0](en/releases/v0.17.0.md), [v0.16.0](en/releases/v0.16.0.md), [v0.15.0](en/releases/v0.15.0.md), [v0.14.0](en/releases/v0.14.0.md), [v0.13.2](en/releases/v0.13.2.md), [v0.13.1](en/releases/v0.13.1.md), [v0.13.0](en/releases/v0.13.0.md), [v0.12.6](en/releases/v0.12.6.md), [v0.12.5](en/releases/v0.12.5.md), [v0.12.4](en/releases/v0.12.4.md), [v0.12.3](en/releases/v0.12.3.md), [v0.12.2](en/releases/v0.12.2.md), [v0.12.1](en/releases/v0.12.1.md), [v0.12.0](en/releases/v0.12.0.md), [v0.11.0](en/releases/v0.11.0.md), [v0.10.0](en/releases/v0.10.0.md), [v0.9.0](en/releases/v0.9.0.md), [v0.8.6](en/releases/v0.8.6.md), [v0.8.5](en/releases/v0.8.5.md), [v0.8.4](en/releases/v0.8.4.md), [v0.8.3](en/releases/v0.8.3.md), [v0.8.2](en/releases/v0.8.2.md), [v0.8.1](en/releases/v0.8.1.md), [v0.8.0](en/releases/v0.8.0.md), [v0.7.1](en/releases/v0.7.1.md), [v0.7.0](en/releases/v0.7.0.md), [v0.6.0](en/releases/v0.6.0.md), [v0.5.3](en/releases/v0.5.3.md), [v0.5.2](en/releases/v0.5.2.md), [v0.5.1](en/releases/v0.5.1.md), [v0.5.0](en/releases/v0.5.0.md), [v0.4.0](en/releases/v0.4.0.md), [v0.3.1 (historical)](en/releases/v0.3.1.md) |
@@ -52,12 +62,15 @@ delegate 的默认文档语言为简体中文。英文对应页覆盖当前维�
 .claude-plugin/marketplace.json       marketplace 清单
 plugins/delegate/
   .claude-plugin/plugin.json         Claude Code 插件清单
+  .codex-plugin/plugin.json          Codex 插件清单
   .antigravity-plugin/plugin.json    Antigravity（AGY）原生插件清单
+  interface.json                     对外接口版本与能力声明
   README.md                         插件目录说明，随安装缓存分发
-  hooks.json                        AGY 原生插件根 SessionStart 生命周期钩子
+  hooks.json                        AGY 钩子配置（默认禁用 SessionStart 冷启动探测）
   commands/                         review、run、doctor、help 会话入口
-  skills/                           delegate-routing 与 AGY 技能入口（delegate-{review,run,doctor,help}）
-  hooks/                            SessionStart 基础探测、缓存与 doctor 入口
+  skills/                           精简核心技能（delegate-routing、delegate-review、delegate-run）
+  references/                       按需参考文档（run.md、review.md、doctor-and-help.md）
+  hooks/                            按需探测工具与 doctor 入口（SessionStart 已默认停用）
   scripts/                          后端调用（Codex / Claude Code / AGY）与进程管理
   tests/                            离线桩测试与回归
 scripts/                            仓库验证
@@ -73,7 +86,7 @@ evals/                              行为判决器和按需模型评估
 
 [合同条款与验证证据](verification/2026-10-08-contract-matrix.md) 把 13 条当前规格条件映射到源码、测试和缺口；当前维护完成不代表这些产品条件都得到充分验收。
 
-新增 `claude-review` 的 [计划](../tasks/claude-review/plan.md) / [任务](../tasks/claude-review/todo.md) 单独跟踪双后端审查；[ADR-002](decisions/ADR-002-claude-review-isolation.md)（[English](en/decisions/ADR-002-claude-review-isolation.md)）记录 CLI、快照和隔离取舍；[ADR-003](decisions/ADR-003-review-process-boundary.md)（[English](en/decisions/ADR-003-review-process-boundary.md)）记录进程边界修订及 Linux/VM 方案，当前发行未接入；[ADR-004](decisions/ADR-004-native-mac-review.md)（[English](en/decisions/ADR-004-native-mac-review.md)）记录当前采用的 Mac 本机运行边界。该模块已按分层标准完成本地验收；真实证据绑定各自源码版本，不承接其他模块的 live 验收。
+新增 `claude-review` 的 [计划](../tasks/claude-review/plan.md) / [任务](../tasks/claude-review/todo.md) 单独跟踪多后端审查；[ADR-002](decisions/ADR-002-claude-review-isolation.md)（[English](en/decisions/ADR-002-claude-review-isolation.md)）记录 CLI、快照和早期隔离取舍；[ADR-003](decisions/ADR-003-review-process-boundary.md)（[English](en/decisions/ADR-003-review-process-boundary.md)）记录进程边界修订及 Linux/VM 方案；[ADR-004](decisions/ADR-004-native-mac-review.md)（[English](en/decisions/ADR-004-native-mac-review.md)）记录早期 Mac `srt`/`launchd` 边界方案——**以上重隔离设计已于 `v0.21.0`（PR `#106`）被原版 CLI 原生只读边界替代**。该模块已按分层标准完成本地验收；真实证据绑定各自源码版本，不承接其他模块的 live 验收。
 
 ## 历史与实施记录
 
