@@ -22,9 +22,8 @@ permissions: {}
 jobs:
   test:
     name: test (${{ matrix.name }})
-    # Both rows run on macos-latest: review_native.py enforces macOS sandbox paths (/System, /private/tmp)
-    # and sys.platform == 'darwin', so keeping test on macOS preserves all security boundary checks;
-    # the new lint job runs on ubuntu-24.04.
+    # Both rows run on macos-latest (the primary host environment);
+    # the lint job runs on ubuntu-24.04.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:

@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/release-prepare.md) | English
 
+> **Status: Retired**: `scripts/release-prepare.sh`, `scripts/release_prepare.py`, and `scripts/tests/test-release-prepare.py` have been retired and removed; plugin releases are now handled by `autopilot solo-release`. Historical specification text is preserved below.
+
 Drafted 2026-11-21. Source: ecosystem ledger S101 r3 (plugin-ecosystem repository, `research/2026-11-21-合并之后的接管梳理.md`, commit dd6c6d3, sections 1, 3 and 4), forwarded by ecosystem-lead (#21885, from autopr-design #21882), stating the user approved r3 in the user's words 「按推荐批准」 — "approved as recommended". On 2026-11-21 the user took the request on in this session and set its schedule (「接，排在后面」 — "Take it, schedule it later"), confirmed the requirement summary with Q1–Q4 as recommended (「都按推荐」 — "all as recommended"), and the same day approved this spec: 「批准」 — "Approved". The calling convention was agreed with autopr-design (#21966, #21967). The Chinese page is the contract of record; this page mirrors it.
 
 ## Why
