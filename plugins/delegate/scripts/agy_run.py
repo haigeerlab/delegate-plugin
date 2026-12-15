@@ -433,8 +433,6 @@ def run(args, *, model_source='host_default', effort_source='host_default'):
             log_size = log_path.stat().st_size if log_path.exists() else 0
             print('过程日志（未进入本会话上下文）：%s（%d 字节）' % (log_path, log_size))
             print('收尾：兜底（%s）' % fallback_reason if fallback_reason else '收尾：收尾轮')
-            if args.check is not None:
-                print('检查：跳过')
             if args.write:
                 print('写入授权：文件 %s（sha256 %s）' % (auth_path, auth_sha[:12]) if auth_path else '写入授权：当轮')
             print(run_state.usage_line(str(tmp_root), str(events_path), str(wrapup_events_path), parent_run_id or None, backend='agy'))
@@ -476,23 +474,11 @@ def run(args, *, model_source='host_default', effort_source='host_default'):
             events=str(events_path), strict=bool(args.strict), kind=kind,
             authorization=auth_path or None, backend='agy',
         )
-        check_line = ''
-        if args.check is not None:
-            check_line = '检查：跳过'
-            if ' status=done ' in recorded:
-                chk = subprocess.run(
-                    [sys.executable, '-B', str(SCRIPTS / 'run_check.py'), 'run',
-                     str(tmp_root), run_id, repo_root, args.check],
-                    stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                )
-                check_line = chk.stdout.strip() if chk.returncode == 0 and chk.stdout.strip() else '检查：跑不起来'
 
         sys.stdout.write(response_text)
         print('\n---')
         print('模型：%s / 推理档：%s' % (_source_label(model, model_source), _source_label(effort, effort_source)))
         print('过程日志（未进入本会话上下文）：%s（%d 字节；最终答复 %d 字节）' % (log_path, log_bytes, answer_bytes))
-        if check_line:
-            print(check_line)
         if args.write:
             print('写入授权：文件 %s（sha256 %s）' % (auth_path, auth_sha[:12]) if auth_path else '写入授权：当轮')
         print(run_state.usage_line(str(tmp_root), str(events_path), None, parent_run_id or None, backend='agy'))
@@ -549,7 +535,6 @@ def run(args, *, model_source='host_default', effort_source='host_default'):
             resumable_mode=resumable,
             strict=bool(args.strict),
             timeout_seconds=timeout_seconds,
-            check_command=args.check,
             authorization_file=auth_path,
             rules_file=args.rules_file or '',
             backend='agy',
@@ -560,9 +545,6 @@ def run(args, *, model_source='host_default', effort_source='host_default'):
             if opts.rules_file:
                 import run_rules as rr
                 built['rules'] = rr.identity(opts.rules_file)
-            if opts.check_command is not None:
-                import run_check as rc
-                built['check'] = rc.recorded(opts.directory, opts.run_id, opts.check_command)
             rpath = run_state.write_result(opts.directory, built)
             out_stream = sys.stdout if result_line else sys.stderr
             print('delegate: result=%s' % rpath, file=out_stream)

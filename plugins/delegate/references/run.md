@@ -33,12 +33,6 @@ DELEGATE_ROOT="${PLUGIN_ROOT:-}"
   2. delegate 不提供后台启动、查询、取消；要停下一次运行，就停止那个宿主后台任务，delegate 按收到信号处理（退出 143／130／129），并回收 Codex 起的全部后代进程。
   3. 一次运行最多约 `T + 30` 秒才结束（中止清理与收尾的余量），给后台任务的等待上限不要小于这个数。
 
-## `--check`：做完后跑检查
-
-- `--check "<命令>"` 在运行以 `done` 结束后，由 delegate 在仓库根按参数列表执行（不经 shell，stdin 为空，期限 600 秒），结果写进结果文件的 `check`（`passed`、`failed`、`timeout`、`cannot-run`、`unreaped`、`skipped`），元数据里有一行「检查：…」。其他状态不执行，记为 `skipped`。检查结果不改变运行本身的状态和退出码，要看 `check.status` 自己判断。
-- 命令按 module-crew S30 的规则校验：先 POSIX `shlex.split`，任何 token 以 `&&`、`||`、`;`、`|`、`>`、`<`、`` ` ``、`$(` 开头或结尾就拒绝（退出 64，不启动 Codex），拒绝文案与 module-crew 一字不差。要组合多步，写进项目脚本，或写成 `/bin/sh -c '<原命令>'`。
-- **纪律：检查命令在沙箱外以用户的权限执行，只能取自项目配置里用户批过的 checkCommand 或 quickCheckCommand，不能由 Codex、调用方模型或模块会话临时拼写。** delegate 无法核实来源。
-
 ## `--authorized-by`：事先给好的写入授权
 
 - 写法：`run --write --authorized-by <文件> …`，可用于 `--write` 的普通 run、`--resumable`、`--resume`、`--continue`。没有 `--write` 时拒绝；文件须是普通文件、不是软链接、可读、非空、不超过 64 KiB，否则 `authorization file not usable`。

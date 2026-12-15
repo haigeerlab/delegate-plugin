@@ -1,6 +1,6 @@
 ---
 description: "把已明确任务交给 Codex 或 AGY 执行，默认只读，显式 write 才可改文件"
-argument-hint: "[--backend codex|agy] [--write] [--model <slug>] [--effort <level>] [--resumable] [--strict] [--timeout <秒>] [--check <命令>] [--authorized-by <文件>] [--rules-file <文件>] <任务> | --resume <runId> [--write] [--strict] <用户答复> | --continue <runId> [--write] [--strict] <下一个任务>"
+argument-hint: "[--backend codex|agy] [--write] [--model <slug>] [--effort <level>] [--resumable] [--strict] [--timeout <秒>] [--authorized-by <文件>] [--rules-file <文件>] <任务> | --resume <runId> [--write] [--strict] <用户答复> | --continue <runId> [--write] [--strict] <下一个任务>"
 allowed-tools: Bash
 ---
 

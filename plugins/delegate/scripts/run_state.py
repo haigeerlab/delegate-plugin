@@ -211,7 +211,6 @@ def result_main(arguments):
     parser.add_argument('--exit-code', dest='exit_code', type=int, required=True)
     parser.add_argument('--started', type=float, required=True)
     parser.add_argument('--timeout-seconds', dest='timeout_seconds', type=int, default=None)
-    parser.add_argument('--check-command', dest='check_command', default=None)
     parser.add_argument('--authorization-file', dest='authorization_file', default='')
     parser.add_argument('--rules-file', dest='rules_file', default='')
     for name in ('write', 'strict', 'resumable', 'resumable_mode'):
@@ -222,9 +221,6 @@ def result_main(arguments):
     if options.rules_file:
         import run_rules
         result['rules'] = run_rules.identity(options.rules_file)
-    if options.check_command is not None:
-        import run_check
-        result['check'] = run_check.recorded(options.directory, options.run_id, options.check_command)
     print(write_result(options.directory, result))
     return 0
 

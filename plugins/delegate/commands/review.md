@@ -22,7 +22,7 @@ allowed-tools: Bash
 
 模型用 `--model`（缺省见 README）；推理/限制参数按后端验证：Codex 支持 effort（none|minimal|low|medium|high|xhigh）；AGY 支持 effort（low|medium|high|xhigh|max）；Claude 拒绝 effort，支持 max-turns（默认 12）/max-budget-usd（客户端估算）。参数错误先失败，不重试。无可靠模型或宿主证据时输出 unknown。
 
-Claude 仅 Mac 本机 CLI ≥2.1.295、Node ≥22.12.0、srt 0.0.79 和可用 GUI launchd 域；AGY 走本机 `agy` CLI（可选 `DELEGATE_AGY_BIN`）+ `--mode plan --sandbox`，沿用原有认证，不安装/升级/登录/改配置。allowedTools/Plan 不是沙箱。递归调用被拒；Codex/AGY 按进程组清理，detached 子进程限制仍在。
+Claude 调用本机 CLI ≥2.1.295 原生只读边界（`--safe-mode` + 禁止写工具）；AGY 走本机 `agy` CLI（可选 `DELEGATE_AGY_BIN`）+ `--mode plan --sandbox`，沿用原有认证，不安装/升级/登录/改配置。allowedTools/Plan 配合各自进程组超时清理；递归调用被拒，detached 子进程限制仍在。
 
 Codex/AGY review 内联有限文件内容与摘要，上限 1 MiB，超限报 codex_inline_input_limit / agy_inline_input_limit。Codex 核实禁网与禁工具，dry-run 含字节上限。
 

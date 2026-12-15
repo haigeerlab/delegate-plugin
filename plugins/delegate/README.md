@@ -33,7 +33,7 @@ Codex 中对应的 skill 为 `source-command-review`、`source-command-run`、`s
 - 所有用法：Git 工作区、Python 3、Bash（兼容 3.2）。
 - Codex 后端：PATH 中可运行的 `codex`，使用 ChatGPT 登录。
 - Antigravity（AGY）后端：本机安装 AGY（`agy` CLI 在 PATH 中可运行，或用 `DELEGATE_AGY_BIN` 指定绝对路径）。
-- Claude Code 审查后端（可选）：macOS、原版 Claude Code ≥2.1.295 且已登录、Node.js ≥22.12.0、已安装的 srt 0.0.79（npm 包 `@anthropic-ai/sandbox-runtime`，`srt --version` 须为 `0.0.79`）、可用的用户 GUI launchd 域。
+- Claude Code 审查后端（可选）：原版 Claude Code ≥2.1.295 且已登录，沿用本机 CLI 原生只读模式（`--safe-mode` + 禁止写工具）与进程组有界执行。
 
 插件不安装依赖、不登录、不修改全局配置：`--write` 运行用 `-c` 只对本次运行临时信任当前仓库，不让 Codex 往 `~/.codex/config.toml` 写信任记录（读不准时除外，会在 stderr 提示），详见[根 README](../../README.md#输出与验收)。所有 run 与 Codex 审查固定 `approval_policy="never"`，不用本机配置的审批方式：越出沙箱的命令（如 worktree 里 `git commit`、网络访问）直接被拒，提交靠前缀放行规则或由调用方完成。首次使用前运行 `/delegate:doctor`，使用 Claude 后端前运行 `/delegate:doctor --backend claude-code`。
 
@@ -65,9 +65,8 @@ tests/                           离线桩测试与回归
 - **done 之后接着派下一个任务（接口 1.3 起）**：`/delegate:run --continue <runId> [--write] -- "<下一个任务>"`，只接 `--resumable` 起头的链上状态为 `done` 的一轮，在同一个 Codex 会话里接着做，不必重新起会话、重读项目。一个 runId 只能被接一次；任务须来自已批准的 Plan 或用户本人。
 - 链上的状态文件和结果文件保留 14 天，过程日志只保留最近 50 组。
 
-## 检查与事先写入授权
+## 事先写入授权
 
-- `/delegate:run --check "<命令>"`（接口 1.3 起）：运行以 `done` 结束后，由 delegate 在仓库根按参数列表执行检查命令（不经 shell，期限 600 秒），结果写进结果文件的 `check`，不改变运行本身的状态。命令里有 shell 运算符时拒绝，规则与 module-crew 相同。检查在沙箱外以你的权限执行，所以命令只能来自项目配置里你批过的检查命令。
 - `/delegate:run --write --authorized-by <文件>`（接口 1.3 起）：使用方（module-crew）把你打开外包开关时的原话记录成文件，在 Spec 和 Plan 已批、Task 在已批 Plan 内、同一模块同一 worktree 时，可以不必每个 Task 都等你点头。autopilot-hub 也是认可的使用方：它把你打开某个仓库自动路时的原话记录成文件，合并前验证里执行方式为 ai-operate 的用例，每条在新的一次性克隆里只跑一轮。delegate 只记录文件的路径和 sha256，并要求整条链用同一个文件；它核实不了文件内容。
 
 ## 规则片段
@@ -120,7 +119,7 @@ tests/                           离线桩测试与回归
 - **结果文件（接口 1.3 起）**：`run.result` 为 `{"schemaVersion": 1, "line": "delegate: result=<path>", "strict": "--strict", "statuses": [...]}`，`run.usage` 说明 token 的累计口径。使用方按 `>=1.3,<2.0` 且字段存在时读取结果文件。
 - **接着派任务（接口 1.3 起）**：`run.continue` 为 `{"option": "--continue", "backends": ["codex"], "accepts": ["done"], "chain": "--resumable", "stateRetentionDays": 14}`。
 - **长任务（接口 1.3 起）**：`run.longRun` 为 `{"option": "--timeout", "minSeconds": 541, "maxSeconds": 7200, "defaultSeconds": 540, "background": "caller"}`，`background: "caller"` 表示后台由调用方负责。
-- **检查与写入授权（接口 1.3 起）**：`run.check` 为 `{"option": "--check", "shell": false, "when": "done", "timeoutSeconds": 600, "operators": [...], "match": "token-prefix-or-suffix"}`，运算符规则与 module-crew S30 一致；`run.writeAuthorization` 为 `{"option": "--authorized-by", "requires": "--write", "recorded": "result.authorization", "verifies": [...]}`。`run.write` 仍是 `"explicit"`。
+- **写入授权（接口 1.3 起）**：`run.writeAuthorization` 为 `{"option": "--authorized-by", "requires": "--write", "recorded": "result.authorization", "verifies": [...]}`。`run.write` 仍是 `"explicit"`。
 - **规则片段（接口 1.3 起）**：`run.rules` 为 `{"option": "--rules-file", "maxBytes": 16384, "placement": "after-preamble", "projectInstructions": "codex-reads-agents-md"}`。
 - **补丁指纹（接口 1.4 起）**：`review.report.fingerprint` 为 `{"field": "scope.fingerprint", "algorithm": "blob-pairs-v1", "baselineModes": ["commits"]}`，算法见[规格](../../spec/review-fingerprint.md)。只用两个提交树里每个被审文件的权限和对象编号算 sha256，与 git 配置、git 版本无关，可以在别的机器（如 GitHub Actions）复算；Actions 上浅克隆时要能取到 `from` 提交。
 - **发现的严重程度（接口 1.5 起）**：`review.report.severity` 为 `{"field": "findings[].severity", "values": ["blocking", "suggestion"], "criteria": "severity-v1", "missing": "blocking"}`。审查模型按固定判据 `severity-v1`（见[规格](../../spec/review-severity.md)）给每条发现标 `blocking`（阻断）或 `suggestion`（建议），`--task` 不能改判据；以后改判据只换新名字。

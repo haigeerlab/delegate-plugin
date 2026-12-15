@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bounded, versioned review data and side-effect-free Git collection."""
 import base64
+import binascii
 import hashlib
 import json
 import os
@@ -13,7 +14,108 @@ import tempfile
 import time
 
 from review_fingerprint import fingerprint as blob_pairs_fingerprint
-from review_guest import MAX_BYTES, MAX_FILE_BYTES, _open_file, _unique_object, unpack_snapshot
+
+MAX_BYTES = 8 * 1024 * 1024
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_WIRE_BYTES = 16 * 1024 * 1024
+
+
+def _root(value):
+    path = Path(value)
+    if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_dir():
+        raise ValueError('snapshot root must be an existing canonical directory')
+    return path
+
+
+def _snapshot_paths(value):
+    if not isinstance(value, list) or not 1 <= len(value) <= 256:
+        raise ValueError('snapshot requires a bounded explicit file list')
+    for name in value:
+        if (not isinstance(name, str) or not name or len(name) > 1024
+                or name.startswith('/') or '\\' in name
+                or any(ord(char) < 32 or ord(char) == 127 for char in name)
+                or any(part in ('', '.', '..', '.git') for part in name.split('/'))):
+            raise ValueError('invalid snapshot relative path')
+    if len(set(value)) != len(value):
+        raise ValueError('duplicate snapshot path')
+    names = set(value)
+    if any('/'.join(name.split('/')[:end]) in names for name in value
+           for end in range(1, len(name.split('/')))):
+        raise ValueError('snapshot file/directory collision')
+
+
+def _open_file(root_fd, name, create=False):
+    parent = os.dup(root_fd)
+    try:
+        parts = name.split('/')
+        for part in parts[:-1]:
+            if create:
+                try:
+                    os.mkdir(part, mode=0o700, dir_fd=parent)
+                except FileExistsError:
+                    pass
+            next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+            os.close(parent)
+            parent = next_fd
+        flags = os.O_NOFOLLOW | (os.O_WRONLY | os.O_CREAT | os.O_EXCL if create
+                                else os.O_RDONLY | os.O_NONBLOCK)
+        return os.open(parts[-1], flags, 0o600, dir_fd=parent)
+    finally:
+        os.close(parent)
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate snapshot JSON field')
+        result[key] = value
+    return result
+
+
+def unpack_snapshot(wire, target):
+    if not isinstance(wire, bytes) or len(wire) > MAX_WIRE_BYTES:
+        raise ValueError('invalid snapshot wire size')
+    try:
+        document = json.loads(wire, object_pairs_hook=_unique_object)
+    except (UnicodeError, json.JSONDecodeError):
+        raise ValueError('invalid snapshot JSON') from None
+    if (not isinstance(document, dict) or set(document) != {'schema_version', 'files'}
+            or type(document['schema_version']) is not int or document['schema_version'] != 1
+            or not isinstance(document['files'], list)):
+        raise ValueError('unsupported snapshot schema')
+    records = document['files']
+    if any(not isinstance(record, dict) or set(record) != {'path', 'sha256', 'data'}
+           for record in records):
+        raise ValueError('invalid snapshot record')
+    target_paths = [record['path'] for record in records]
+    _snapshot_paths(target_paths)
+    decoded, total = [], 0
+    for record in records:
+        if (not isinstance(record['sha256'], str)
+                or not re.fullmatch(r'[0-9a-f]{64}', record['sha256'])
+                or not isinstance(record['data'], str)):
+            raise ValueError('invalid snapshot data')
+        try:
+            data = base64.b64decode(record['data'], validate=True)
+        except (ValueError, binascii.Error):
+            raise ValueError('invalid snapshot encoding') from None
+        total += len(data)
+        if (len(data) > MAX_FILE_BYTES or total > MAX_BYTES
+                or hashlib.sha256(data).hexdigest() != record['sha256']):
+            raise ValueError('snapshot integrity or size mismatch')
+        decoded.append(data)
+    target_root = _root(target)
+    if any(target_root.iterdir()):
+        raise ValueError('snapshot target must be empty')
+    root_fd = os.open(target_root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for name, data in zip(target_paths, decoded):
+            with os.fdopen(_open_file(root_fd, name, create=True), 'wb') as output:
+                output.write(data)
+    finally:
+        os.close(root_fd)
+    return target_paths
 
 FIELDS = {'schema_version', 'repository', 'working_directory', 'review_type', 'scope', 'baseline',
           'context_files', 'acceptance_criteria', 'uncommitted_changes', 'allowed_tools', 'stop_conditions'}
@@ -129,11 +231,16 @@ def git(repository, *arguments):
         raise ContextError('git_unavailable') from None
     finally:
         if process is not None:
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    # macOS reports EPERM when only zombies remain in the group.
+                    pass
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
                 pass
-            process.wait(timeout=2)
 
 
 def names(data, scope=None):
