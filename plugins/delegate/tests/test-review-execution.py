@@ -311,6 +311,19 @@ class CommonExecutionTests(unittest.TestCase):
         self.assertLess(prompt.index(DESIGN_CRITERIA),prompt.index('TASK-MARKER'))
         self.assertNotIn(SEVERITY_CRITERIA,prompt)
 
+    def test_codex_prompt_carries_decisions_instruction_and_data_only_when_nonempty(self):
+        from review_context import DECISIONS_INSTRUCTION
+        from review_execution import codex_prompt
+        base={'files':{'doc.md':b'x\n'},'file_sha256':{'doc.md':'0'*64},'unreviewed':[]}
+        prompt=codex_prompt('TASK-MARKER',dict(base,
+            decisions=[{'topic':'SETTLED-TOPIC','decision':'rejected','reason':'Explicit non-goal'}],
+            decisions_source={'sha256':'d'*64,'count':1}))
+        self.assertLess(prompt.index(DECISIONS_INSTRUCTION),prompt.index('TASK-MARKER'))
+        self.assertIn('SETTLED-TOPIC',prompt)
+        self.assertNotIn('d'*64,prompt)
+        empty=codex_prompt('TASK-MARKER',dict(base,decisions=[],decisions_source={'sha256':'d'*64,'count':0}))
+        self.assertNotIn(DECISIONS_INSTRUCTION,empty)
+
     def test_codex_input_limit_counts_line_number_prefixes(self):
         from review_context import ContextError
         from review_execution import CODEX_PROMPT_LIMIT, codex_prompt

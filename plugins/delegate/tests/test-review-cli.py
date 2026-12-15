@@ -715,5 +715,157 @@ class DefaultModelCLITests(unittest.TestCase):
         self.assertEqual(json.loads(stdout)['model_source'], 'config')
 
 
+class DecisionsCLITests(unittest.TestCase):
+    """spec/review-decisions.md RD-01, RD-02, RD-03, RD-05, RD-06, RD-07."""
+    setUp = execution.CommonExecutionTests.setUp
+    git = SnapshotRecheckCLITests.git
+    change = SnapshotRecheckCLITests.change
+    review = SnapshotRecheckCLITests.review
+
+    def write_decisions(self, name, payload):
+        path = self.root / name
+        data = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        path.write_bytes(data)
+        return path, hashlib.sha256(data).hexdigest()
+
+    def test_argument_errors_exit_64(self):
+        path, _ = self.write_decisions('decisions.json', {'schema_version': 1, 'decisions': []})
+        cases = [
+            ('review', '--decisions-file', str(path), '--decisions-file', str(path), '--paths', 'src/a.py'),
+            ('review', '--decisions-file=', '--paths', 'src/a.py'),
+            ('review', '--decisions-file', '', '--paths', 'src/a.py'),
+            ('run', '--decisions-file', str(path), 'do work'),
+        ]
+        for argv in cases:
+            with self.subTest(argv=argv):
+                res = subprocess.run(
+                    ['/bin/bash', str(SCRIPTS / 'delegate-exec.sh'), *argv],
+                    cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=20,
+                    stdin=subprocess.DEVNULL,
+                )
+                self.assertEqual(res.returncode, 64, res.stderr)
+                self.assertFalse((self.root / 'prompt').exists())
+
+    def test_unreadable_or_invalid_decisions_file_stops_before_model(self):
+        real, _ = self.write_decisions('PRIVATE_REAL.json', {'schema_version': 1, 'decisions': []})
+        link = self.root / 'PRIVATE_LINK.json'
+        link.symlink_to(real)
+        bad_json, _ = self.write_decisions('PRIVATE_BAD_JSON.json', b'{bad')
+        bad_schema, _ = self.write_decisions('PRIVATE_BAD_SCHEMA.json', {
+            'schema_version': 1,
+            'decisions': [{'topic': 'SECRET_TOPIC', 'decision': 'approved', 'reason': 'SECRET_REASON'}],
+        })
+        cases = [
+            (self.root / 'PRIVATE_MISSING.json', 'decisions_file_unreadable'),
+            (link, 'decisions_file_unreadable'),
+            (bad_json, 'decisions_file_unreadable'),
+            (bad_schema, 'decisions_file_invalid'),
+        ]
+        for path, expected_code in cases:
+            with self.subTest(path=path.name):
+                result = self.review('--paths', 'src/a.py', '--decisions-file', str(path))
+                self.assertEqual(result.returncode, 127, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual(report['execution_status'], 'conditions_missing')
+                self.assertFalse(report['backend_started'])
+                self.assertEqual(report['diagnostics'], [expected_code])
+                self.assertIsNone(report['decisions'])
+                self.assertFalse((self.root / 'prompt').exists())
+                self.assertNotIn('PRIVATE_', result.stdout + result.stderr)
+                self.assertNotIn('SECRET_', result.stdout + result.stderr)
+
+    def test_dry_run_preview_and_standalone_round_one_review(self):
+        from review_context import DECISIONS_INSTRUCTION
+        payload = {
+            'schema_version': 1,
+            'decisions': [{
+                'topic': 'Keep explicit schema errors',
+                'decision': 'rejected',
+                'reason': 'No legacy auto-guessing per non-goals.',
+            }],
+        }
+        path, sha = self.write_decisions('decisions.json', payload)
+        plain_dry = json.loads(self.review('--dry-run', '--paths', 'src/a.py').stdout)
+        self.assertNotIn('decisions_count', plain_dry)
+        self.assertNotIn('decisions_sha256', plain_dry)
+
+        dry = self.review('--dry-run', '--paths', 'src/a.py', '--decisions-file', str(path))
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        preview = json.loads(dry.stdout)
+        self.assertEqual(preview['decisions_count'], 1)
+        self.assertEqual(preview['decisions_sha256'], sha)
+        self.assertFalse((self.root / 'prompt').exists())
+
+        res = self.review('--paths', 'src/a.py', '--decisions-file', str(path))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        report = json.loads(res.stdout)
+        self.assertEqual(report['execution_status'], 'completed')
+        self.assertEqual(report['decisions'], {'sha256': sha, 'count': 1})
+        prompt = (self.root / 'prompt').read_text(encoding='utf-8')
+        self.assertIn(DECISIONS_INSTRUCTION, prompt)
+        self.assertIn('Keep explicit schema errors', prompt)
+        self.assertNotIn(sha, prompt)
+
+    def test_empty_decisions_file_completes_without_prompt_instruction(self):
+        from review_context import DECISIONS_INSTRUCTION
+        path, sha = self.write_decisions('empty.json', {'schema_version': 1, 'decisions': []})
+        res = self.review('--paths', 'src/a.py', '--decisions-file', str(path))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        report = json.loads(res.stdout)
+        self.assertEqual(report['decisions'], {'sha256': sha, 'count': 0})
+        prompt = (self.root / 'prompt').read_text(encoding='utf-8')
+        self.assertNotIn(DECISIONS_INSTRUCTION, prompt)
+
+    def test_recheck_with_previous_report_and_decisions_file_from_round_without_decisions(self):
+        from review_context import DECISIONS_INSTRUCTION, RECHECK_INSTRUCTION
+        first = self.review('--paths', 'src/a.py', mode='line')
+        self.assertEqual(first.returncode, 0, first.stderr)
+        prev = self.root / 'prev.json'
+        prev.write_text(first.stdout, encoding='utf-8')
+        self.change('reworked\n', 'rework')
+        decisions_path, sha = self.write_decisions('decisions.json', {
+            'schema_version': 1,
+            'decisions': [{
+                'topic': 'Defer refactor',
+                'decision': 'deferred',
+                'reason': 'Tracked for follow-up.',
+                'finding_title': 'Suggestion title',
+            }],
+        })
+        second = self.review('--paths', 'src/a.py', '--previous-report', str(prev),
+                             '--decisions-file', str(decisions_path), mode='recheck')
+        self.assertEqual(second.returncode, 0, second.stderr)
+        report = json.loads(second.stdout)
+        self.assertEqual(report['execution_status'], 'completed')
+        self.assertEqual(report['decisions'], {'sha256': sha, 'count': 1})
+        self.assertEqual(report['recheck']['items'][0]['status'], 'unresolved')
+        prompt = (self.root / 'prompt').read_text(encoding='utf-8')
+        self.assertIn(RECHECK_INSTRUCTION, prompt)
+        self.assertIn(DECISIONS_INSTRUCTION, prompt)
+        self.assertIn('Defer refactor', prompt)
+
+    def test_decisions_provenance_kept_when_no_reviewer_available(self):
+        decisions_path, sha = self.write_decisions('decisions.json', {
+            'schema_version': 1,
+            'decisions': [{'topic': 't', 'decision': 'accepted_tradeoff', 'reason': 'r'}],
+        })
+        env = dict(self.env, FIXTURE_MODE='normal', DELEGATE_TIMEOUT_SECONDS='1',
+                   DELEGATE_FIXTURE_REVIEWERS=json.dumps({
+                       'codex': 'codex_cli_missing',
+                       'claude-code': 'claude_cli_missing',
+                       'agy': 'agy_cli_missing',
+                   }))
+        res = subprocess.run(
+            ['/bin/bash', str(SCRIPTS / 'delegate-exec.sh'), 'review',
+             '--backend', 'auto', '--author-host', 'codex',
+             '--paths', 'src/a.py', '--decisions-file', str(decisions_path), 'check'],
+            cwd=self.repo, env=env, capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL,
+        )
+        self.assertEqual(res.returncode, 127, res.stderr)
+        report = json.loads(res.stdout)
+        self.assertEqual(report['execution_status'], 'conditions_missing')
+        self.assertEqual(report['decisions'], {'sha256': sha, 'count': 1})
+
+
 if __name__ == '__main__':
     unittest.main()

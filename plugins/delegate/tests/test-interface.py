@@ -16,7 +16,7 @@ EXECUTION_STATUS = {'completed', 'conditions_missing', 'failed', 'timed_out', 'c
 REVIEW_OUTCOME = {'findings', 'no_findings_in_scope', 'inconclusive'}
 STABLE_FIELDS = {'schema_version', 'execution_status', 'review_outcome', 'backend', 'scope',
                  'reviewed', 'unreviewed', 'findings', 'limitations', 'recheck', 'criteria', 'reviewer',
-                 'model_source'}
+                 'model_source', 'decisions'}
 SCOPE_FIELDS = {'paths', 'baseline', 'diff_sha256', 'fingerprint', 'files'}
 FINDING_FIELDS = {'title', 'file', 'line', 'trigger', 'impact', 'evidence', 'suggestion', 'unverified', 'severity'}
 
@@ -77,7 +77,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIs(self.interface['review']['readOnly'], True)
 
     def test_resume_is_an_additive_minor_version(self):
-        self.assertEqual(self.interface['interface'], '1.11')
+        self.assertEqual(self.interface['interface'], '1.12')
         # spec-guard reads these two fields; they must never change within major version 1.
         self.assertEqual(self.interface['review']['command'], '/delegate:review')
         self.assertEqual(self.interface['doctor']['command'], '/delegate:doctor')
@@ -135,7 +135,7 @@ class InterfaceTests(unittest.TestCase):
         # spec/review-severity.md / spec/review-recheck.md "接口 1.5" and spec/review-snapshot-recheck.md
         # "接口 1.6", spec/default-model.md E9 "接口 1.8"; nothing removed.
         expected = {
-            'interface': '1.11',
+            'interface': '1.12',
             'review': {'command': '/delegate:review', 'backends': ['codex', 'claude-code', 'agy'], 'readOnly': True,
                        'report': {'schemaVersion': 1,
                                   'fingerprint': {'field': 'scope.fingerprint', 'algorithm': 'blob-pairs-v1',
@@ -144,6 +144,10 @@ class InterfaceTests(unittest.TestCase):
                                                'criteria': 'severity-v1', 'missing': 'blocking'}},
                        'recheck': {'option': '--previous-report', 'field': 'recheck', 'statuses': ['resolved', 'unresolved'],
                                    'snapshot': True},
+                       # spec/review-decisions.md
+                       'decisions': {'option': '--decisions-file', 'field': 'decisions', 'schemaVersion': 1,
+                                     'maxBytes': 32768, 'maxItems': 50,
+                                     'dispositions': ['rejected', 'accepted_tradeoff', 'deferred']},
                        # spec/design-review-criteria.md
                        'profiles': {'default': {'criteria': 'severity-v1'},
                                     'design': {'option': '--profile design', 'criteria': 'design-v1',
@@ -194,6 +198,11 @@ class InterfaceTests(unittest.TestCase):
         import delegate_defaults
         self.assertEqual(tuple(self.interface['defaults']['sources']), delegate_defaults.SOURCES)
         self.assertEqual(self.interface['defaults']['schema'], delegate_defaults.SCHEMA)
+        import review_decisions
+        self.assertEqual(self.interface['review']['decisions']['schemaVersion'], review_decisions.SCHEMA_VERSION)
+        self.assertEqual(self.interface['review']['decisions']['maxBytes'], review_decisions.MAX_BYTES)
+        self.assertEqual(self.interface['review']['decisions']['maxItems'], review_decisions.MAX_ITEMS)
+        self.assertEqual(tuple(self.interface['review']['decisions']['dispositions']), review_decisions.DISPOSITIONS)
 
     def test_report_schema_version(self):
         self.assertEqual(self.interface['review']['report']['schemaVersion'], self.report['schema_version'])

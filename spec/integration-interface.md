@@ -71,6 +71,7 @@ docs/releases/unreleased.md                → 记一条待发行说明
 - 接口 1.8 起顶层新增 `defaults`：用户级配置 `${XDG_CONFIG_HOME:-~/.config}/delegate/config.json`（`delegate.config/v1`）按后端给默认模型与推理档，优先级为点名 > 配置 > 宿主默认；报告顶层新增稳定字段 `model_source`（`explicit`／`config`／`host_default`），诊断字段 `requested_model` 改为 delegate 实际传给后端的模型；run 结果文件新增 `modelSource`、`effortSource`（另有 `resumed`）。配置文件存在但无效时 review／run 退出 64，stderr 为一行 `delegate: invalid config …`。合同见 [default-model](default-model.md)；报告 `schema_version` 与结果文件 `schema` 仍为 `1`。
 - 接口 1.10 起 `review.profiles` 新增 `"delivery"`（`--profile delivery` / 准则 `delivery-v1`），聚焦安全/兼容/公共核心高内聚与测试契约四项红线终审。
 - 接口 1.11 起 `review.profiles.delivery.criteria` 升级为 `"delivery-v2"`：按任务声明的信任边界与非目标分层把关，拆除推测性边缘“疑罪从阻断”，引导对兼容膨胀采取减法/fail-fast 收窄，并在 `delivery` 复审时约束不为未改动代码或边缘假设扩面新阻断。
+- 接口 1.12 起 `review` 新增 `decisions`（`--decisions-file <JSON>`，`schemaVersion: 1`，上限 `32768` 字节 / `50` 条，封闭枚举 `rejected` / `accepted_tradeoff` / `deferred`），支持首轮独立传入或配合 `--previous-report` 复审；报告顶层新增稳定字段 `decisions`（`null` 或 `{sha256, count}`），不记录本机路径或正文，合同见 [review-decisions](review-decisions.md)；报告 `schema_version` 仍为 `1`。
 
 ## 审查报告合同（`schemaVersion: 1`）
 
@@ -90,6 +91,7 @@ docs/releases/unreleased.md                → 记一条待发行说明
 | `findings[]` | `{title, file, line, trigger, impact, evidence, suggestion, unverified}`，`line` 可为 `null` |
 | `limitations` | 限制说明文本 |
 | `model_source` | 接口 1.8 起：本次模型的来源，`explicit`／`config`／`host_default` |
+| `decisions` | 接口 1.12 起：不带 `--decisions-file` 时为 `null`；带时为 `{sha256, count}` |
 
 其他字段（如 `host`、`diagnostics`、`observed_models`、`cleanup`、`usage`）照常输出，但属于诊断信息，可能随版本变化，使用方不应依赖。
 

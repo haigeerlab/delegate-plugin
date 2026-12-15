@@ -359,6 +359,30 @@ class ClaudeExecutionDiagnosticsTests(unittest.TestCase):
         self.assertEqual(report['review_outcome'], 'inconclusive')
         self.assertEqual(report['cleanup'], 'unverified')
 
+    def test_execute_forwards_decisions_prompt_and_records_provenance(self):
+        from review_context import DECISIONS_INSTRUCTION
+        args = SimpleNamespace(model=None, max_turns=12, max_budget_usd=None, task='review')
+        context = {
+            'files': {'src/a.py': b'first\n'}, 'unreviewed': [],
+            'scope': {'include': ['src/a.py'], 'exclude': []}, 'baseline': {'mode': 'commits'},
+            'diff_sha256': 'a' * 64, 'file_sha256': {'src/a.py': 'b' * 64}, 'allowed_tools': ['Read'],
+            'decisions': [{'topic': 'CLAUDE-DECISION', 'decision': 'accepted_tradeoff', 'reason': 'intentional'}],
+            'decisions_source': {'sha256': 'd' * 64, 'count': 1},
+        }
+        boundary = FakeBoundary()
+        seen = []
+        def invoke(argv, *, deadline, stdin=None):
+            if '-p' not in argv:
+                return boundary(argv, deadline=deadline)
+            seen.append(stdin.decode('utf-8'))
+            return {'execution_status': 'completed', 'cleanup': 'confirmed', 'diagnostics': [], 'stdout': self.stream}
+        report = claude_review.execute('/opt/claude', args, context, invoke, timeout=30)
+        self.assertEqual(report['execution_status'], 'completed')
+        self.assertEqual(report['decisions'], {'sha256': 'd' * 64, 'count': 1})
+        self.assertIn(DECISIONS_INSTRUCTION, seen[0])
+        self.assertIn('CLAUDE-DECISION', seen[0])
+        self.assertNotIn('d' * 64, seen[0])
+
 
 if __name__ == '__main__':
     unittest.main()

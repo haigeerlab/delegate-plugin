@@ -1,5 +1,5 @@
 {
-  "interface": "1.11",
+  "interface": "1.12",
   "review": {
     "command": "/delegate:review",
     "backends": ["codex", "claude-code", "agy"],
@@ -10,6 +10,9 @@
                "severity": {"field": "findings[].severity", "values": ["blocking", "suggestion"],
                             "criteria": "severity-v1", "missing": "blocking"}},
     "recheck": {"option": "--previous-report", "field": "recheck", "statuses": ["resolved", "unresolved"], "snapshot": true},
+    "decisions": {"option": "--decisions-file", "field": "decisions", "schemaVersion": 1,
+                  "maxBytes": 32768, "maxItems": 50,
+                  "dispositions": ["rejected", "accepted_tradeoff", "deferred"]},
     "profiles": {"default": {"criteria": "severity-v1"},
                  "design": {"option": "--profile design", "criteria": "design-v1",
                             "downgraded": ["no_code_evidence", "second_round"]},

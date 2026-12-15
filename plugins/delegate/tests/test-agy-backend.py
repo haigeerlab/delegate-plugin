@@ -308,6 +308,28 @@ class AgyReviewTests(_FixtureBase):
             'vendor': 'google', 'backend': 'agy', 'same_vendor': False, 'selection': 'cross_vendor',
         })
 
+    def test_review_decisions_file_forwards_prompt_and_provenance(self):
+        import hashlib
+        from review_context import DECISIONS_INSTRUCTION
+        decisions_path = self.root / 'decisions.json'
+        raw = json.dumps({
+            'schema_version': 1,
+            'decisions': [{'topic': 'AGY-SETTLED-TOPIC', 'decision': 'deferred', 'reason': 'Out of v1 scope.'}],
+        }).encode('utf-8')
+        decisions_path.write_bytes(raw)
+        sha = hashlib.sha256(raw).hexdigest()
+
+        res = self.run_cli('review', '--backend', 'agy', '--paths', 'src/a.py', '--decisions-file', str(decisions_path), 'check')
+        self.assertEqual(res.returncode, 0, res.stderr)
+        report = json.loads(res.stdout)
+        self.assertEqual(report['decisions'], {'sha256': sha, 'count': 1})
+        invocations = self.non_probe_calls()
+        self.assertEqual(len(invocations), 1)
+        prompt = invocations[0]['stdin']
+        self.assertIn(DECISIONS_INSTRUCTION, prompt)
+        self.assertIn('AGY-SETTLED-TOPIC', prompt)
+        self.assertNotIn(sha, prompt)
+
         # Author is agy, both codex and claude-code unavailable -> same_vendor_fallback to agy
         same = self.run_cli(
             'review', '--backend', 'auto', '--author-host', 'agy', '--paths', 'src/a.py',

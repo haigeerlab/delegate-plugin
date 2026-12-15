@@ -470,5 +470,51 @@ class DeliveryPromptTests(unittest.TestCase):
         no_prev = review_context.task_prompt('TASK-MARKER', dict(self.CONTEXT, profile='delivery'))
         self.assertNotIn(review_context.DELIVERY_RECHECK_INSTRUCTION, no_prev)
 
+
+class DecisionsPromptTests(unittest.TestCase):
+    """spec/review-decisions.md RD-03, RD-04."""
+    CONTEXT = SeverityPromptTests.CONTEXT
+    DECISIONS = [{'topic': 'No legacy config', 'decision': 'rejected', 'reason': 'Explicit non-goal.'}]
+    SOURCE = {'sha256': 'd' * 64, 'count': 1}
+
+    def test_decisions_instruction_appears_before_task_for_all_profiles(self):
+        for profile in (None, 'default', 'design', 'delivery'):
+            with self.subTest(profile=profile):
+                context = dict(self.CONTEXT, decisions=self.DECISIONS, decisions_source=self.SOURCE)
+                if profile is not None:
+                    context['profile'] = profile
+                prompt = review_context.task_prompt('TASK-MARKER', context)
+                self.assertIn(review_context.DECISIONS_INSTRUCTION, prompt)
+                self.assertLess(prompt.index(review_context.DECISIONS_INSTRUCTION), prompt.index('Task: TASK-MARKER'))
+                self.assertIn('No legacy config', prompt)
+                self.assertNotIn('d' * 64, prompt)
+                self.assertNotIn('decisions_source', prompt)
+
+    def test_empty_or_missing_decisions_leave_prompt_identical(self):
+        for profile in (None, 'design', 'delivery'):
+            base = dict(self.CONTEXT, profile=profile) if profile else dict(self.CONTEXT)
+            plain = review_context.task_prompt('TASK-MARKER', base)
+            empty = review_context.task_prompt(
+                'TASK-MARKER',
+                dict(base, decisions=[], decisions_source={'sha256': 'd' * 64, 'count': 0}),
+            )
+            self.assertEqual(plain, empty)
+            self.assertNotIn(review_context.DECISIONS_INSTRUCTION, plain)
+
+    def test_decisions_coexists_with_previous_findings_before_task(self):
+        context = dict(
+            self.CONTEXT,
+            profile='delivery',
+            previous_findings=RecheckPromptTests.PREVIOUS,
+            recheck_source=RecheckPromptTests.SOURCE,
+            decisions=self.DECISIONS,
+            decisions_source=self.SOURCE,
+        )
+        prompt = review_context.task_prompt('TASK-MARKER', context)
+        self.assertLess(prompt.index(review_context.RECHECK_INSTRUCTION), prompt.index('Task: TASK-MARKER'))
+        self.assertLess(prompt.index(review_context.DECISIONS_INSTRUCTION), prompt.index('Task: TASK-MARKER'))
+        self.assertIn('OLD-FINDING', prompt)
+        self.assertIn('No legacy config', prompt)
+
 if __name__ == '__main__':
     unittest.main()
