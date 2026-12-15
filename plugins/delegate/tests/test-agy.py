@@ -22,7 +22,7 @@ ALLOWED_AGY_MANIFEST_FIELDS = frozenset({
     'name', 'displayName', 'version', 'description', 'author',
     'homepage', 'repository', 'logo', 'suggestedPrompts', 'disabled',
 })
-EXPECTED_SKILLS = ('delegate-routing', 'delegate-review', 'delegate-run')
+EXPECTED_SKILLS = ('delegate-review', 'delegate-run')
 
 
 def parse_simple_frontmatter(text):
@@ -194,7 +194,7 @@ class AgySupportTests(unittest.TestCase):
         self.assertEqual(ident['pluginVersion'], expected_version)
 
     def test_skills_exist_parse_and_avoid_claude_only_root(self):
-        for retired_skill in ('delegate-help', 'delegate-doctor'):
+        for retired_skill in ('delegate-help', 'delegate-doctor', 'delegate-routing'):
             self.assertFalse((PLUGIN / 'skills' / retired_skill).exists(), '%s must stay retired' % retired_skill)
         total_skill_bytes = 0
         for skill_name in EXPECTED_SKILLS:
@@ -205,14 +205,15 @@ class AgySupportTests(unittest.TestCase):
             meta = parse_simple_frontmatter(text)
             self.assertEqual(meta.get('name'), skill_name)
             self.assertTrue(isinstance(meta.get('description'), str) and meta['description'].strip())
-            if skill_name != 'delegate-routing':
-                self.assertIn('PLUGIN_ROOT', text, '%s must support PLUGIN_ROOT' % skill_name)
-                self.assertIn('.gemini/config/plugins/delegate', text,
-                              '%s must support ~/.gemini/config/plugins/delegate fallback' % skill_name)
-                self.assertTrue('--backend agy' in text or '|agy' in text,
-                                '%s must document AGY backend support' % skill_name)
-        self.assertLessEqual(total_skill_bytes, 4500, 'resident SKILL.md bytes=%d exceeds budget' % total_skill_bytes)
+            self.assertIn('PLUGIN_ROOT', text, '%s must support PLUGIN_ROOT' % skill_name)
+            self.assertIn('.gemini/config/plugins/delegate', text,
+                          '%s must support ~/.gemini/config/plugins/delegate fallback' % skill_name)
+            self.assertIn('references/routing.md', text, '%s must reference references/routing.md' % skill_name)
+            self.assertTrue('--backend agy' in text or '|agy' in text,
+                            '%s must document AGY backend support' % skill_name)
+        self.assertLessEqual(total_skill_bytes, 3000, 'resident SKILL.md bytes=%d exceeds budget' % total_skill_bytes)
 
+        self.assertTrue((PLUGIN / 'references' / 'routing.md').is_file())
         for ref_name in ('run.md', 'review.md', 'doctor-and-help.md'):
             ref_text = (PLUGIN / 'references' / ref_name).read_text(encoding='utf-8')
             self.assertIn('PLUGIN_ROOT', ref_text)

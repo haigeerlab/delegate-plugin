@@ -17,3 +17,4 @@ DELEGATE_ROOT="${PLUGIN_ROOT:-}"
 - 必看参数：`--backend codex|claude-code|agy|auto`（`auto` 配 `--author-host`）；范围选 `--paths`/`--module`/`--changes`/`--base` 或 `--context`（缺范围不扫全仓）。
 - 退出 0 不等于无缺陷，须核对 `execution_status`、`review_outcome` 与证据；命令超时 ≥600s。
 - 细则与三后端约束见 `${DELEGATE_ROOT}/references/review.md`；帮助与体检入口见 `${DELEGATE_ROOT}/references/doctor-and-help.md`。
+- 绝不自动派，仅在用户直接请求或明确确认后调用；分流边界见 `${DELEGATE_ROOT}/references/routing.md`。
