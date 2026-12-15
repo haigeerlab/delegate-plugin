@@ -109,6 +109,11 @@ class ReviewContextTests(unittest.TestCase):
             with self.subTest(include=include), self.assertRaisesRegex(review_context.ContextError, 'scope_path_invalid'):
                 self.capture(doc)
 
+    def test_git_probe_tolerates_macos_eperm_on_killpg(self):
+        with mock.patch.object(review_context.os, 'killpg', side_effect=PermissionError(1, 'Operation not permitted')):
+            head = review_context.git(self.repo, 'rev-parse', '--verify', 'HEAD').decode().strip()
+        self.assertEqual(head, self.new)
+
     def test_unknown_fields_invalid_scope_and_inconsistent_flags_fail_before_git(self):
         variants = [dict(self.document, unexpected='run command'),
                     dict(self.document, scope={'include': ['.'], 'exclude': []}),

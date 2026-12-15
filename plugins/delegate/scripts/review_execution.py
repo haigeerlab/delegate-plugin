@@ -141,7 +141,10 @@ def run_bounded_command(command, *, cwd, env, stdin_path, execution):
                 overflow = any(os.fstat(stream.fileno()).st_size > LIMIT for stream in (output, errors))
                 if cancelled or overflow or time.monotonic() >= expires:
                     expired = not cancelled and not overflow
-                    os.killpg(process.pid, signal.SIGTERM)
+                    try:
+                        os.killpg(process.pid, signal.SIGTERM)
+                    except (ProcessLookupError, PermissionError):
+                        pass
                     process.wait(timeout=4)
                     break
                 time.sleep(.02)
@@ -164,10 +167,10 @@ def run_bounded_command(command, *, cwd, env, stdin_path, execution):
             try:
                 os.killpg(process.pid, signal.SIGTERM)
                 process.wait(timeout=4)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
+            except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):
                     pass
                 process.wait(timeout=2)
         for signum, handler in saved.items():

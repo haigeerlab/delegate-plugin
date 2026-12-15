@@ -231,11 +231,16 @@ def git(repository, *arguments):
         raise ContextError('git_unavailable') from None
     finally:
         if process is not None:
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    # macOS reports EPERM when only zombies remain in the group.
+                    pass
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
                 pass
-            process.wait(timeout=2)
 
 
 def names(data, scope=None):
