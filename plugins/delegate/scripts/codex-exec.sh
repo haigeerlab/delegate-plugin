@@ -26,8 +26,6 @@ RESUMABLE=0
 STRICT=0
 RESUME_ID=''
 RESUME_GIVEN=0
-CHECK_COMMAND=''
-CHECK_GIVEN=0
 AUTH_FILE=''
 AUTH_GIVEN=0
 RULES_FILE=''
@@ -96,16 +94,6 @@ while [ "$#" -gt 0 ]; do
         fi
         AUTH_FILE="${1}"
         AUTH_GIVEN=1
-        shift
-        continue
-        ;;
-      --check)
-        if [ "$#" -eq 0 ] || [ "${CHECK_GIVEN}" -eq 1 ]; then
-          usage
-          exit 64
-        fi
-        CHECK_COMMAND="${1}"
-        CHECK_GIVEN=1
         shift
         continue
         ;;
@@ -188,9 +176,6 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if ! command -v python3 >/dev/null 2>&1; then
   printf 'delegate: 找不到 python3；请安装 Python 3 后重试。\n' >&2
   exit 127
-fi
-if [ "${CHECK_GIVEN}" -eq 1 ]; then
-  python3 -B "${SCRIPT_DIR}/run_check.py" validate "${CHECK_COMMAND}" || exit 64
 fi
 if [ "${RULES_GIVEN}" -eq 1 ]; then
   # The section ends with its own closing marker, so command substitution keeps the file's text intact.
@@ -430,10 +415,6 @@ run_kind() {
   fi
 }
 write_result_file() {
-  CHECK_ARGS=()
-  if [ "${CHECK_GIVEN}" -eq 1 ]; then
-    CHECK_ARGS=(--check-command "${CHECK_COMMAND}")
-  fi
   RESULT_RESUMABLE=0
   case "${RESULT_LINE}" in
     *' resumable=true') RESULT_RESUMABLE=1 ;;
@@ -457,7 +438,7 @@ write_result_file() {
     --model "${MODEL}" --effort "${EFFORT}" --model-source "${MODEL_SOURCE}" --effort-source "${EFFORT_SOURCE}" \
     --write "${WRITE_MODE}" --resumable "${RESULT_RESUMABLE}" \
     --resumable-mode "${RESUMABLE}" --strict "${STRICT}" --timeout-seconds "${DELEGATE_TIMEOUT_SECONDS}" \
-    ${CHECK_ARGS[@]+"${CHECK_ARGS[@]}"} --authorization-file "${AUTH_PATH}" --rules-file "${RULES_FILE}")"; then
+    --authorization-file "${AUTH_PATH}" --rules-file "${RULES_FILE}")"; then
     if [ -n "${RESULT_LINE}" ]; then
       printf 'delegate: result=%s\n' "${RESULT_PATH}"
     else
@@ -600,9 +581,6 @@ if [ "${CODEX_STATUS}" -eq 124 ]; then
   else
     printf '收尾：收尾轮\n'
   fi
-  if [ "${CHECK_GIVEN}" -eq 1 ]; then
-    printf '检查：跳过\n'
-  fi
   print_authorization
   python3 -B "${SCRIPT_DIR}/run_state.py" usage-line "${TMP_ROOT}" "${EVENTS}" \
     "${TMP_ROOT}/${RUN_ID}.wrapup.events.jsonl" "${PARENT_RUN_ID}"
@@ -632,24 +610,10 @@ LOG_BYTES="$(wc -c < "${LOG}" | tr -d ' ')"
 RECORDED="$(python3 -B "${SCRIPT_DIR}/run_state.py" record "${TMP_ROOT}" "${RUN_ID}" "${LOG}" "${ANSWER}" \
   "${REPO_ROOT}" "${WRITE_MODE}" "${MODEL}" "${EFFORT}" "${PARENT_RUN_ID}" "${RESUMABLE}" --events "${EVENTS}" \
   --strict "${STRICT}" --kind "$(run_kind)" --authorization-file "${AUTH_PATH}")"
-CHECK_LINE=''
-if [ "${CHECK_GIVEN}" -eq 1 ]; then
-  CHECK_LINE='检查：跳过'
-  case "${RECORDED}" in
-    *' status=done '*)
-      # Outside the sandbox with the user's permissions, before the Git acceptance block (run-check).
-      CHECK_LINE="$(python3 -B "${SCRIPT_DIR}/run_check.py" run "${TMP_ROOT}" "${RUN_ID}" "${REPO_ROOT}" "${CHECK_COMMAND}")" \
-        || CHECK_LINE='检查：跑不起来'
-      ;;
-  esac
-fi
 cat "${ANSWER}"
 printf '\n---\n'
 printf '模型：%s / 推理档：%s\n' "$(source_label "${MODEL}" "${MODEL_SOURCE}")" "$(source_label "${EFFORT}" "${EFFORT_SOURCE}")"
 printf '过程日志（未进入本会话上下文）：%s（%s 字节；最终答复 %s 字节）\n' "${LOG}" "${LOG_BYTES}" "${ANSWER_BYTES}"
-if [ -n "${CHECK_LINE}" ]; then
-  printf '%s\n' "${CHECK_LINE}"
-fi
 print_authorization
 python3 -B "${SCRIPT_DIR}/run_state.py" usage-line "${TMP_ROOT}" "${EVENTS}" '' "${PARENT_RUN_ID}"
 RESULT_LINE="${RECORDED}"

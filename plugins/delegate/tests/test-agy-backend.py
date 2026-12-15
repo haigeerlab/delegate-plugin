@@ -377,7 +377,7 @@ class AgyRunTests(_FixtureBase):
         self.assertEqual(result_json['usage']['run']['cachedInputTokens'], 15)
         self.assertEqual(result_json['usage']['run']['reasoningOutputTokens'], 5)
 
-    def test_write_mode_authorized_by_rules_file_and_check(self):
+    def test_write_mode_authorized_by_rules_file(self):
         auth = self.root / 'auth.txt'
         auth.write_text('approved write test', encoding='utf-8')
         rules = self.root / 'rules.md'
@@ -386,14 +386,13 @@ class AgyRunTests(_FixtureBase):
 
         res = self.run_cli(
             'run', '--backend', 'agy', '--write', '--authorized-by', str(auth),
-            '--rules-file', str(rules), '--check', 'test -f created.txt', 'create file',
+            '--rules-file', str(rules), 'create file',
             env_extra={'AGY_STUB_TOUCH_FILE': str(touched)},
         )
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertTrue(touched.exists())
         self.assertIn('git 验收', res.stdout)
         self.assertIn('created.txt', res.stdout)
-        self.assertIn('检查：通过', res.stdout)
         self.assertIn('写入授权：文件', res.stdout)
 
         inv = self.non_probe_calls()[0]

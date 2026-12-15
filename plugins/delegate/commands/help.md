@@ -37,10 +37,10 @@ allowed-tools: Bash
 **run**
 - 末行 `run_id`/`status`/`resumable`：先看退出码 0 再看 `status=done`；超时退出 124。
 - `--resumable` 才能停下问用户；`--resume <runId>` 只带用户原话。
-- `--continue`、`--timeout` 541～7200（用宿主后台）、`--strict`、`--check`、`--authorized-by`、`--rules-file` 适用于 `codex`/`agy`；用前读 `references/run.md`。`--write` 不提交，由调用方做。
+- `--continue`、`--timeout` 541～7200（用宿主后台）、`--strict`、`--authorized-by`、`--rules-file` 适用于 `codex`/`agy`；用前读 `references/run.md`。`--write` 不提交，由调用方做。
 
 **Claude / AGY 后端**
-- Claude：仅 Mac CLI ≥2.1.295、Node ≥22.12.0、srt 0.0.79；可用 `DELEGATE_*_BIN` 指定；拒绝 `effort`，支持 `max-turns`/`max-budget-usd`。
+- Claude：调用本机 CLI ≥2.1.295 原生只读边界（`--safe-mode` + 只读 `Read` 与进程组超时清理）；可用 `DELEGATE_CLAUDE_BIN` 指定；拒绝 `effort`，支持 `max-turns`/`max-budget-usd`。
 - AGY：调用本机 `agy`（可用 `DELEGATE_AGY_BIN` 指定），支持 `review` 与 `run`、`--effort`（`low|medium|high|xhigh|max`）及续跑链；仅 `plan`/`auto` + `--sandbox`。
 
 **结果与退出码**

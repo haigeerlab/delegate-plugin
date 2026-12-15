@@ -6,8 +6,7 @@ import shutil
 import subprocess
 import sys
 from claude_review import PreflightError, preflight
-from review_macos import BoundaryError
-from review_native import NativeRunner, native_temporary
+from review_native import BoundaryError, NativeRunner, native_temporary
 from delegate_capabilities import describe
 import delegate_defaults
 
@@ -84,10 +83,6 @@ def main():
         print('已登录只说明本机存有凭据，不代表登录令牌仍然有效；审查若报 claude_api_authentication_failed，'
               '请在沙箱外的终端运行一次 `claude`（例如 claude -p "ok"）刷新登录后重试；'
               '仍失败时运行 claude /login 重新登录。')
-        if runner.trust_diagnostics:
-            print('系统证书导出：' + runner.trust_diagnostics[0] + '（不影响运行，沙箱只用 CLI 自带的公共根证书）')
-        else:
-            print('系统明确信任的证书：%d 张，已加入沙箱' % runner.trust_count)
         print('模型、额度、审查工具和跨宿主实际任务：未验证。')
         print('诊断完成；发现 0 个配置问题，不代表后端审查可用或远端/额度可用。')
     except (BoundaryError, PreflightError, ValueError, OSError) as error:

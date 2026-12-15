@@ -117,17 +117,12 @@ class InterfaceTests(unittest.TestCase):
                                                             'defaultSeconds': 540, 'background': 'caller'})
         self.assertTrue(delegate_capabilities.BACKENDS['codex']['longRun'])
 
-    def test_check_and_write_authorization_are_additive(self):
-        # run-check (interface 1.3): --check never uses a shell; run.write stays "explicit".
-        import run_check
-        self.assertEqual(self.interface['run']['check'], {
-            'option': '--check', 'shell': False, 'when': 'done', 'timeoutSeconds': run_check.CHECK_TIMEOUT_SECONDS,
-            'operators': list(run_check.SHELL_OPS), 'match': 'token-prefix-or-suffix'})
+    def test_write_authorization_is_additive(self):
+        # writeAuthorization stays additive while run.write remains "explicit".
         self.assertEqual(self.interface['run']['writeAuthorization'], {
             'option': '--authorized-by', 'requires': '--write', 'recorded': 'result.authorization',
             'verifies': ['file-sha256-across-chain', 'repository']})
         self.assertEqual(self.interface['run']['write'], 'explicit')
-        self.assertTrue(delegate_capabilities.BACKENDS['codex']['check'])
         self.assertTrue(delegate_capabilities.BACKENDS['codex']['writeAuthorization'])
 
     def test_interface_1_8_is_complete(self):
@@ -171,8 +166,6 @@ class InterfaceTests(unittest.TestCase):
                              'stateRetentionDays': 14},
                 'longRun': {'option': '--timeout', 'minSeconds': 541, 'maxSeconds': 7200, 'defaultSeconds': 540,
                             'background': 'caller'},
-                'check': {'option': '--check', 'shell': False, 'when': 'done', 'timeoutSeconds': 600,
-                          'operators': ['&&', '||', ';', '|', '>', '<', '`', '$('], 'match': 'token-prefix-or-suffix'},
                 'writeAuthorization': {'option': '--authorized-by', 'requires': '--write', 'recorded': 'result.authorization',
                                        'verifies': ['file-sha256-across-chain', 'repository']},
                 'rules': {'option': '--rules-file', 'maxBytes': 16384, 'placement': 'after-preamble',

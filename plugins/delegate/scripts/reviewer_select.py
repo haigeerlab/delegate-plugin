@@ -51,8 +51,7 @@ def claude_check():
     import shutil
     from pathlib import Path
     from claude_review import PreflightError, preflight
-    from review_macos import BoundaryError
-    from review_native import NativeRunner, native_temporary
+    from review_native import BoundaryError, NativeRunner, native_temporary
     temporary = None
     retained = False
     try:

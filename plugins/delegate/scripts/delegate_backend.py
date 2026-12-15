@@ -18,14 +18,13 @@ Codex：--write --effort none|minimal|low|medium|high|xhigh
       --continue <runId> 在 done 之后接着派下一个任务（只限 --resumable 起头的链）
       --strict（最终答复首行必须带结束标记，缺了判 unmarked）
       --timeout <541～7200 秒>（放大期限；带它就须用宿主后台模式调用）
-      --check "<命令>"（done 后在仓库根按参数列表执行，不经 shell）
       --authorized-by <文件>（须与 --write 同用；记录事先写入授权的来源）
       --rules-file <文件>（本次委托专用的规则片段，放在前言之后）
-AGY：同 Codex，支持 review 与 run（--write、--resumable/--resume/--continue、--strict、--timeout、--check、--authorized-by、--rules-file）；
+AGY：同 Codex，支持 review 与 run（--write、--resumable/--resume/--continue、--strict、--timeout、--authorized-by、--rules-file）；
      --effort 支持 low|medium|high|xhigh|max。
 Claude Code：必须提供 --review-context；--max-turns <正整数>（默认 12）
              --max-budget-usd <正数>；不支持 --write 或 --effort。
-Claude 审查目前仅支持 Mac 本机 CLI + srt 0.0.79；条件不足不会切换后端。
+Claude 审查复用本机 Claude CLI 只读模式，条件不足不会切换后端。
 '''
 
 
@@ -33,12 +32,8 @@ class ArgumentError(ValueError):
     pass
 
 
-class CheckRefused(ArgumentError):
-    """A --check refusal; its text must reach stderr unprefixed, exactly as module-crew prints it."""
-
-
 def argument_message(error):
-    return str(error) if isinstance(error, CheckRefused) else 'delegate: ' + str(error)
+    return 'delegate: ' + str(error)
 
 
 class Parser(argparse.ArgumentParser):
@@ -55,11 +50,11 @@ def parse(arguments):
     # Duplicate selectors are errors rather than a silent last-option override.
     options = arguments[:arguments.index('--')] if '--' in arguments else arguments
     for flag in ('--backend', '--model', '--effort', '--review-context', '--max-turns', '--max-budget-usd', '--resume',
-                 '--continue', '--timeout', '--check', '--authorized-by', '--rules-file'):
+                 '--continue', '--timeout', '--authorized-by', '--rules-file'):
         if sum(a == flag or a.startswith(flag + '=') for a in options) > 1:
             raise ArgumentError('duplicate option: ' + flag)
     parser = Parser(add_help=False, allow_abbrev=False)
-    parser.add_argument('--backend', choices=tuple(BACKENDS), default='codex')
+    parser.add_argument('--backend', choices=tuple(BACKENDS) + (), default='codex')
     parser.add_argument('--model')
     parser.add_argument('--effort')
     parser.add_argument('--write', action='store_true')
@@ -68,7 +63,6 @@ def parse(arguments):
     parser.add_argument('--resume')
     parser.add_argument('--continue', dest='continue_from')
     parser.add_argument('--timeout')
-    parser.add_argument('--check')
     parser.add_argument('--authorized-by', dest='authorized_by')
     parser.add_argument('--rules-file', dest='rules_file')
     parser.add_argument('--review-context')
@@ -103,13 +97,6 @@ def parse(arguments):
         raise ArgumentError('--rules-file cannot be combined with --review-context')
     if result.authorized_by is not None and not result.write:
         raise ArgumentError('--authorized-by requires --write')
-    if result.check is not None:
-        if result.review_context is not None:
-            raise ArgumentError('--check cannot be combined with --review-context')
-        from run_check import validate
-        refusal = validate(result.check)[1]
-        if refusal:
-            raise CheckRefused(refusal)
     if result.strict and result.review_context is not None:
         raise ArgumentError('--strict cannot be combined with --review-context')
     error = model_error(result.backend, result.model)
@@ -180,8 +167,6 @@ def main(arguments=None, *, review_context=None, defaults=None):
             forwarded.extend(('--continue', args.continue_from))
         if args.timeout is not None:
             forwarded.extend(('--timeout', args.timeout))
-        if args.check is not None:
-            forwarded.extend(('--check', args.check))
         if args.authorized_by is not None:
             forwarded.extend(('--authorized-by', args.authorized_by))
         if args.rules_file is not None:

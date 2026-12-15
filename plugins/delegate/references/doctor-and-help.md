@@ -34,6 +34,6 @@ python3 -B "${DELEGATE_ROOT}/scripts/review_doctor.py" --reviewers [--json]
 
 - 最前面列出默认模型配置（`~/.config/delegate/config.json` 或 `$XDG_CONFIG_HOME/delegate/config.json`）；配置无效时照常跑完其余检查并退出 1。
 - **Codex 路径**：复用 `hooks/doctor.sh` 刷新本地基础探测与缓存，检查部分全局 `AGENTS.md` 规则。
-- **Claude 路径**：只读检查 Mac 本机 `srt`/Node、CLI 版本与参数及原有认证；不调用模型、不安装、不登录、不改全局设置。
+- **Claude 路径**：只读检查本机 Claude CLI 版本、参数及原有认证；不调用模型、不安装、不登录、不改全局设置。
 - **AGY 路径**：检查 PATH 或 `DELEGATE_AGY_BIN` 指向的 `agy --version` 与 `--help` 非交互必需参数；因 `agy` 无无模型登录探针，认证与额度标为未验证。
 - **`--reviewers [--json]`**：一次检查 Codex / Claude Code / AGY 三家，列出可用第二审查者（JSON schema `delegate.reviewers/v1`）；全部不可用时不阻断其它操作，仅提示审查将记为「未审」。除配置无效外，退出 0 表示诊断完成。

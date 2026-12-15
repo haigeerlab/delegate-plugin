@@ -30,6 +30,6 @@ DELEGATE_ROOT="${PLUGIN_ROOT:-}"
 
 - `--backend` 默认 `codex`，支持 `codex`、`claude-code`、`agy`、`auto`（配合 `--author-host codex|claude-code|agy` 优先异厂商）；不混用模型/专属参数，不在失败时换后端。
 - 模型用 `--model`。Codex 支持 `--effort`（`none|minimal|low|medium|high|xhigh`）；AGY 支持 `--effort`（`low|medium|high|xhigh|max`）；Claude 拒绝 `--effort`，支持 `--max-turns`（默认 12）/`--max-budget-usd`（客户端估算）。参数错误先失败，不重试。无可靠证据时输出 `unknown`。
-- Claude 仅支持 Mac 本机 CLI ≥2.1.295、Node ≥22.12.0、`srt` 0.0.79 与可用 GUI launchd 域；AGY 调用本机 `agy` CLI（可用 `DELEGATE_AGY_BIN` 指定绝对路径）并固定 `--mode plan --sandbox`；均沿用原有认证，拒绝递归 delegate。
+- Claude 调用本机 CLI ≥2.1.295 原生只读边界（`--safe-mode` + 只读 `Read` 与进程组清理）；AGY 调用本机 `agy` CLI（可用 `DELEGATE_AGY_BIN` 指定绝对路径）并固定 `--mode plan --sandbox`；均沿用原有认证，拒绝递归 delegate。
 - Codex / AGY review 直接接收有限文件内容（带行号）与摘要，序列化输入上限 1 MiB，超限分别报 `codex_inline_input_limit` / `agy_inline_input_limit`，不截断或分批。
 - 共同报告由 stdout 输出；退出 0 不等于无缺陷（需核对 `execution_status`、`review_outcome`、触发条件、行号与证据）；结论不授权修改、合并或交付。私有副本只认 stderr 的 `artifacts=` 路径，按需用 `sed -n` 读片段。
