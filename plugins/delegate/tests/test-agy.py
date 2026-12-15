@@ -22,7 +22,7 @@ ALLOWED_AGY_MANIFEST_FIELDS = frozenset({
     'name', 'displayName', 'version', 'description', 'author',
     'homepage', 'repository', 'logo', 'suggestedPrompts', 'disabled',
 })
-EXPECTED_SKILLS = ('delegate-routing', 'delegate-doctor', 'delegate-review', 'delegate-run', 'delegate-help')
+EXPECTED_SKILLS = ('delegate-routing', 'delegate-review', 'delegate-run')
 
 
 def parse_simple_frontmatter(text):
@@ -113,31 +113,19 @@ class AgySupportTests(unittest.TestCase):
         self.assertTrue(root_hooks_path.is_file(), 'missing plugins/delegate/hooks.json')
         root_hooks = json.loads(root_hooks_path.read_text(encoding='utf-8'))
         self.assertIsInstance(root_hooks, dict)
-        self.assertTrue(root_hooks)
-        self.assertNotIn('hooks', root_hooks, 'AGY hooks.json top-level keys must be hook names, not "hooks"')
-        handlers = []
-        for hook_name, spec in root_hooks.items():
-            self.assertIsInstance(hook_name, str)
-            self.assertIsInstance(spec, dict)
-            self.assertNotIn('UserPromptSubmit', spec)
-            if 'SessionStart' in spec:
-                self.assertIsInstance(spec['SessionStart'], list)
-                for entry in spec['SessionStart']:
-                    self.assertIsInstance(entry, dict)
-                    self.assertNotIn('matcher', entry, 'AGY SessionStart must be a flat handler array without matcher')
-                    self.assertNotIn('hooks', entry, 'AGY SessionStart must be a flat handler array without hooks wrapper')
-                    self.assertIn('command', entry)
-                    self.assertNotIn('CLAUDE_PLUGIN_ROOT', entry['command'])
-                    handlers.append(entry)
-        self.assertTrue(handlers, 'AGY hooks.json must define a SessionStart handler')
-        self.assertTrue(any('./hooks/detect.sh' in h['command'] for h in handlers))
-        # Preserve Claude Code hooks/hooks.json unchanged.
+        self.assertEqual(root_hooks, {}, 'AGY hooks.json must stay empty without cold-start SessionStart probing')
+        self.assertNotIn('hooks', root_hooks, 'AGY hooks.json top-level keys must not wrap "hooks"')
+        self.assertNotIn('SessionStart', root_hooks)
+        self.assertNotIn('UserPromptSubmit', root_hooks)
+        # Preserve Claude Code hooks/hooks.json top-level wrapper while disabling SessionStart probing.
         claude_hooks = json.loads((PLUGIN / 'hooks/hooks.json').read_text(encoding='utf-8'))
-        self.assertIn('SessionStart', claude_hooks['hooks'])
+        self.assertIsInstance(claude_hooks, dict)
+        self.assertEqual(claude_hooks, {'hooks': {}})
+        self.assertNotIn('SessionStart', claude_hooks['hooks'])
+        self.assertNotIn('UserPromptSubmit', claude_hooks['hooks'])
 
     def test_agy_session_start_outputs_valid_json_and_preserves_claude_mode(self):
-        root_hooks = json.loads((PLUGIN / 'hooks.json').read_text(encoding='utf-8'))
-        command = next(iter(root_hooks.values()))['SessionStart'][0]['command']
+        command = './hooks/detect.sh --agy-session-start'
         agy_stdin = json.dumps({
             'conversationId': 'conv-001',
             'workspacePaths': [str(self.base)],
@@ -206,10 +194,14 @@ class AgySupportTests(unittest.TestCase):
         self.assertEqual(ident['pluginVersion'], expected_version)
 
     def test_skills_exist_parse_and_avoid_claude_only_root(self):
+        for retired_skill in ('delegate-help', 'delegate-doctor'):
+            self.assertFalse((PLUGIN / 'skills' / retired_skill).exists(), '%s must stay retired' % retired_skill)
+        total_skill_bytes = 0
         for skill_name in EXPECTED_SKILLS:
             path = PLUGIN / 'skills' / skill_name / 'SKILL.md'
             self.assertTrue(path.is_file(), 'missing skill: %s' % path)
             text = path.read_text(encoding='utf-8')
+            total_skill_bytes += len(text.encode('utf-8'))
             meta = parse_simple_frontmatter(text)
             self.assertEqual(meta.get('name'), skill_name)
             self.assertTrue(isinstance(meta.get('description'), str) and meta['description'].strip())
@@ -219,10 +211,12 @@ class AgySupportTests(unittest.TestCase):
                               '%s must support ~/.gemini/config/plugins/delegate fallback' % skill_name)
                 self.assertTrue('--backend agy' in text or '|agy' in text,
                                 '%s must document AGY backend support' % skill_name)
+        self.assertLessEqual(total_skill_bytes, 4500, 'resident SKILL.md bytes=%d exceeds budget' % total_skill_bytes)
 
-        run_ref = (PLUGIN / 'references/run.md').read_text(encoding='utf-8')
-        self.assertIn('PLUGIN_ROOT', run_ref)
-        self.assertIn('.gemini/config/plugins/delegate', run_ref)
+        for ref_name in ('run.md', 'review.md', 'doctor-and-help.md'):
+            ref_text = (PLUGIN / 'references' / ref_name).read_text(encoding='utf-8')
+            self.assertIn('PLUGIN_ROOT', ref_text)
+            self.assertIn('.gemini/config/plugins/delegate', ref_text)
 
     def test_entrypoints_run_with_plugin_root_only_and_support_backend_agy(self):
         env = dict(self.env, PLUGIN_ROOT=str(PLUGIN))

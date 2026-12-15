@@ -1,10 +1,1 @@
-{
-  "delegate-session-start": {
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "./hooks/detect.sh --agy-session-start"
-      }
-    ]
-  }
-}
+{}
