@@ -7,7 +7,7 @@ delegate 的默认文档语言为简体中文。英文对应页覆盖当前维�
 ## 按阅读目标选择
 
 - 首次使用：阅读 [README](../README.md) 的前置条件与快速开始，再用 `/delegate:doctor` 检查本地基础条件。
-- 日常使用与排障：查 README 的命令、输出验收和故障排查；会话内可用 `/delegate:help`。
+- 日常使用与排障：见 [用户与排障手册](user-guide.md)（命令行速查见 [README](../README.md)）；会话内可用 `/delegate:help`。
 - 理解设计：先读 [设计与边界](../DESIGN.md)，再看 [能力图](../spec/CAPABILITY-MAP.md)。
 - 开发与审查：先读模块规格和[贡献指南](../CONTRIBUTING.md)，从仓库根运行免费验证。[Claude 审查合同](../spec/claude-review.md)包含v0.5.0 双后端、review/run 接口与快捷范围预览；两方向普通真实审查均有成功记录，菜单实际执行已核对；主动模型越界、认证刷新与自然异常 helper 仍未验证。
 - 升级：读 [v0.21.2 版本说明](releases/v0.21.2.md)；从 v0.4.0 升级还需读 [v0.5.0](releases/v0.5.0.md) 的命令迁移；后续变化看 [未发布记录](releases/unreleased.md)。
@@ -16,7 +16,8 @@ delegate 的默认文档语言为简体中文。英文对应页覆盖当前维�
 
 | 内容 | 简体中文 | English |
 |---|---|---|
-| 安装、使用与排障 | [README](../README.md) | [README](../README.en.md) |
+| 安装与快速开始 | [README](../README.md) | [README](../README.en.md) |
+| 用户与排障手册 | [用户手册](user-guide.md) | [User guide](en/user-guide.md) |
 | 文档索引 | 本页 | [Documentation index](en/README.md) |
 | 贡献与验证 | [贡献指南](../CONTRIBUTING.md) | [Contributing](../CONTRIBUTING.en.md) |
 | 安全问题报告 | [安全政策](../SECURITY.md) | [Security policy](../SECURITY.en.md) |
@@ -68,8 +69,8 @@ plugins/delegate/
   README.md                         插件目录说明，随安装缓存分发
   hooks.json                        AGY 钩子配置（默认禁用 SessionStart 冷启动探测）
   commands/                         review、run、doctor、help 会话入口
-  skills/                           精简核心技能（delegate-routing、delegate-review、delegate-run）
-  references/                       按需参考文档（run.md、review.md、doctor-and-help.md）
+  skills/                           精简核心技能（delegate-review、delegate-run）
+  references/                       按需参考文档（run.md、review.md、routing.md、doctor-and-help.md）
   hooks/                            按需探测工具与 doctor 入口（SessionStart 已默认停用）
   scripts/                          后端调用（Codex / Claude Code / AGY）与进程管理
   tests/                            离线桩测试与回归
