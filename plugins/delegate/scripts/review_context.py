@@ -546,11 +546,15 @@ DELIVERY_CRITERIA = (
     'errors rather than adding more compatibility patches.\n'
     'When unsure: ONLY mark "blocking" (with "unverified") if a concrete R1/R2 failure on an active security or data boundary '
     'cannot be ruled out from the provided files; speculative edge cases, hypothetical legacy layouts, or unconfirmed assumptions '
-    'MUST be marked "suggestion".'
+    'MUST be marked "suggestion".\n'
+    'Zero-finding is valid: if thorough inspection finds no concrete defect backed by source or runtime evidence, '
+    'returning an empty "findings" array (0 blocking, 0 suggestion) is a completely valid and healthy default outcome; '
+    'NEVER invent speculative suggestions or unsupported findings just to appear thorough.'
 )
 DELIVERY_INSTRUCTION = (
     'This is a delivery-v2 red-line audit: enforce R1-R4 proportional to the declared trust boundary and non-goals; '
-    'keep speculative edge cases and non-shared preferences as suggestions, and prefer subtraction/fail-fast over compatibility bloat.'
+    'keep speculative edge cases and non-shared preferences as suggestions, and prefer subtraction/fail-fast over compatibility bloat. '
+    'Returning empty findings (0 blocking, 0 suggestion) when no evidence-backed defect exists is valid and preferred over padded suggestions.'
 )
 DELIVERY_RECHECK_INSTRUCTION = (
     'Delivery recheck scope: focus on verifying whether previous blocking items are resolved; only report a new "blocking" finding '

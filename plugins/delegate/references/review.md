@@ -24,7 +24,7 @@ DELEGATE_ROOT="${PLUGIN_ROOT:-}"
 - **复审（`--previous-report <JSON>`）**：只接受 delegate 自己产出、已有结论、范围相同的报告；读不到、结构不对或范围对不上都报固定码、退出 127、不启动模型。
 - **已决取舍透传（`--decisions-file <JSON>`）**：`schema_version: 1`，限 `32 KiB` / `50` 条，`decision` 为 `rejected`/`accepted_tradeoff`/`deferred`；按不可信数据注入以防重复挑刺，但不能豁免代码实证 `blocking` 缺陷或让未修复的 `recheck` 变为 `resolved`。
 - **方案档（`--profile design`）**：按 `design-v1` 审查，阻断须指向 `--spec`/`--plan` 参考文件中存在的行，否则降为 `suggestion`（`no_code_evidence`）；第二轮复审仅核对上一轮。
-- **交付终检档（`--profile delivery`）**：按 `delivery-v2` 审查 4 条红线。调用时须在任务或 `--criterion` 中明确「信任边界」与「明确非目标」；低概率边缘阻断以减法/fail-fast 收窄优先，连续 2 轮仍有阻断即停下交人裁决。
+- **交付终检档（`--profile delivery`）**：按 `delivery-v2` 审查 4 条红线。调用时须在任务或 `--criterion` 中明确「信任边界」与「明确非目标」；低概率边缘阻断以减法/fail-fast 收窄优先，连续 2 轮仍有阻断即停下交人裁决。若核查后无源码或运行实证支撑的缺陷，返回空 `findings`（0 blocking、0 suggestion）属合法健康默认结论，严禁为凑数硬编建议。
 
 ## 后端参数与输出纪律
 

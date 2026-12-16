@@ -453,6 +453,15 @@ class DeliveryPromptTests(unittest.TestCase):
         self.assertIn('MUST be marked "suggestion"', criteria)
         self.assertNotIn('if a red line R1-R4 would apply if true, mark "blocking"', criteria)
 
+    def test_delivery_v2_zero_finding_is_valid(self):
+        self.assertIn('Zero-finding is valid', review_context.DELIVERY_CRITERIA)
+        self.assertIn('empty "findings" array (0 blocking, 0 suggestion)', review_context.DELIVERY_CRITERIA)
+        self.assertIn('NEVER invent speculative suggestions', review_context.DELIVERY_CRITERIA)
+        self.assertIn('empty findings (0 blocking, 0 suggestion)', review_context.DELIVERY_INSTRUCTION)
+        prompt = review_context.task_prompt('TASK-MARKER', dict(self.CONTEXT, profile='delivery'))
+        self.assertIn('Zero-finding is valid', prompt)
+        self.assertEqual(review_context.criteria_name(dict(self.CONTEXT, profile='delivery')), 'delivery-v2')
+
     def test_delivery_recheck_adds_scope_guard_only_for_delivery_with_previous(self):
         recheck_ctx = dict(
             self.CONTEXT,
