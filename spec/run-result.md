@@ -167,6 +167,7 @@ python3 -B run_codex.py --report "${CLEANUP}" "${MAIN_SECONDS}" env … codex "$
   "endedAt": "2026-10-27T05:33:52Z",
   "durationSeconds": 26.3,
   "sessionId": "01a17bd9-66cd-7b22-8b09-b1414082a390",
+  "resumeCommand": "codex resume 01a17bd9-66cd-7b22-8b09-b1414082a390",
   "answer": {"path": "/…/20261027133326.79650.answer", "bytes": 39},
   "markers": {"needUser": null, "timeUp": null, "done": null},
   "wrapUp": null,
@@ -205,6 +206,7 @@ python3 -B run_codex.py --report "${CLEANUP}" "${MAIN_SECONDS}" env … codex "$
   `lines` 是 `.cleanup` 文件的原文行（主运行与收尾轮各自的报告都在里面），再加上 wrapper 在 `stop_runner` 里打印的行。`leftoverPids` 取自「中止后仍有残留，PID=…」行，`unreapedPid` 取自「执行进程未能回收，PID=…」行，`wrapperForced` 表示出现了「执行进程超时未退出，已强制结束」行。解析不到时字段为空或 `null`，`lines` 原样保留。KILL 后仍有残留只报告、不改退出码，这一点照 0.7.1。
 - 其他模块追加的字段：`authorization`、`check`（run-check），`rules`（run-rules），`timeoutSeconds`（run-longrun）。没有用到的模块字段不出现。
 - 接口 1.8 起（[default-model](default-model.md)）每份结果文件都有 `modelSource`、`effortSource`（`explicit`／`config`／`host_default`／`resumed`）；`model`、`effort` 是 delegate 实际传给 Codex 的值，宿主默认时仍为 `null`。
+- 接口 1.13 起结果文件新增 `resumeCommand`：当 `resumable` 为 `true` 且取得非空 `sessionId` 时，值为经 shell 安全转义的人机接管命令（Codex 为 `codex resume <sid>`，AGY 为 `agy --conversation <sid>`）；普通非续跑 run、缺失 `sessionId` 或失败/中断/未回收/空答复路径均为 `null`。
 
 ### 状态文件
 
@@ -223,6 +225,12 @@ Codex 非零退出时，stderr 仍先打印「过程日志末尾（最后最多 
 ```
 
 用量为 `null` 时写「用量：未知（<note>）」。
+
+接口 1.13 起，仅当 `resumable=true` 且取得非空 `sessionId` 时，在 `用量：...` 之后、`delegate: result=` 与结果行之前额外输出一行终端接管命令（普通非续跑 run 不输出该行）：
+
+```text
+接管会话：codex resume 01a17bd9-66cd-7b22-8b09-b1414082a390
+```
 
 ### 保留与清理
 

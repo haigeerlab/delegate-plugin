@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -33,6 +34,23 @@ LOG_SUFFIXES = ('.answer', '.wrapup', '.wrapup.answer', '.baseline', '.cleanup',
 STATE_SUFFIXES = ('.state.json', '.resumed', '.result.json')
 STATE_RETENTION_DAYS = 14
 AUTHORIZATION_MAX_BYTES = 64 * 1024
+RESUME_TEMPLATES = {
+    'codex': ('codex', 'resume'),
+    'agy': ('agy', '--conversation'),
+}
+
+
+def resume_command(backend, session_id, resumable=True):
+    """Shell-quoted interactive CLI command to take over a resumable session, or None."""
+    if not resumable or not isinstance(session_id, str):
+        return None
+    sid = session_id.strip()
+    if not sid:
+        return None
+    prefix = RESUME_TEMPLATES.get(backend)
+    if prefix is None:
+        return None
+    return shlex.join((*prefix, sid))
 
 
 def valid_run_id(value):
@@ -169,6 +187,7 @@ def build_result(options):
         except (OSError, TypeError, subprocess.CalledProcessError):
             changed = None
     ended = time.time()
+    session_id = run_events.session_id(options.events)
     try:
         answer_bytes = os.path.getsize(options.answer)
     except OSError:
@@ -185,7 +204,8 @@ def build_result(options):
         'status': options.status, 'exitCode': options.exit_code, 'resumable': options.resumable,
         'startedAt': _iso(options.started), 'endedAt': _iso(ended),
         'durationSeconds': round(max(0.0, ended - options.started), 1),
-        'sessionId': run_events.session_id(options.events),
+        'sessionId': session_id,
+        'resumeCommand': resume_command(backend_name, session_id, options.resumable),
         'answer': {'path': options.answer, 'bytes': answer_bytes}, 'markers': markers, 'wrapUp': wrapup,
         'commands': commands, 'commandsTruncated': truncated, 'changedFiles': changed,
         'usage': {'run': run, 'session': session, 'note': note},
@@ -424,6 +444,10 @@ def main(arguments):
         return result_main(arguments[1:])
     if command == 'usage-line' and len(arguments) == 5:
         print(usage_line(arguments[1], arguments[2] or None, arguments[3] or None, arguments[4] or None))
+        return 0
+    if command == 'resume-command' and len(arguments) == 4:
+        sid = run_events.session_id(arguments[2]) if arguments[2] else None
+        print(resume_command(arguments[1], sid, arguments[3] == '1') or '')
         return 0
     if command == 'authorization' and len(arguments) == 2:
         granted, reason = authorization_file(arguments[1])

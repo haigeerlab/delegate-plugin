@@ -405,6 +405,16 @@ print_authorization() {
     printf '写入授权：当轮\n'
   fi
 }
+print_resume_command() {
+  case "${1}" in
+    *' resumable=true')
+      RESUME_CMD="$(python3 -B "${SCRIPT_DIR}/run_state.py" resume-command codex "${EVENTS}" 1)"
+      if [ -n "${RESUME_CMD}" ]; then
+        printf '接管会话：%s\n' "${RESUME_CMD}"
+      fi
+      ;;
+  esac
+}
 run_kind() {
   if [ "${CONTINUE_GIVEN}" -eq 1 ]; then
     printf 'continue'
@@ -584,6 +594,7 @@ if [ "${CODEX_STATUS}" -eq 124 ]; then
   print_authorization
   python3 -B "${SCRIPT_DIR}/run_state.py" usage-line "${TMP_ROOT}" "${EVENTS}" \
     "${TMP_ROOT}/${RUN_ID}.wrapup.events.jsonl" "${PARENT_RUN_ID}"
+  print_resume_command "${TIMEOUT_LINE}"
   RESULT_LINE="${TIMEOUT_LINE}"
   exit 124
 fi
@@ -616,6 +627,7 @@ printf '模型：%s / 推理档：%s\n' "$(source_label "${MODEL}" "${MODEL_SOUR
 printf '过程日志（未进入本会话上下文）：%s（%s 字节；最终答复 %s 字节）\n' "${LOG}" "${LOG_BYTES}" "${ANSWER_BYTES}"
 print_authorization
 python3 -B "${SCRIPT_DIR}/run_state.py" usage-line "${TMP_ROOT}" "${EVENTS}" '' "${PARENT_RUN_ID}"
+print_resume_command "${RECORDED}"
 RESULT_LINE="${RECORDED}"
 case "${RESULT_LINE}" in
   *' status=timeout '*)

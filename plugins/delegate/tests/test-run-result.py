@@ -189,6 +189,17 @@ class RunStateResultTests(unittest.TestCase):
                                           'write': False, 'model': '', 'effort': '', 'status': 'needs-input', 'parent': None})
         self.assertIsNone(self.state.check_resume(self.dir, RUN, str(self.dir), False)[0])
 
+    def test_resume_command(self):
+        self.assertEqual(self.state.resume_command('codex', SESSION, True), 'codex resume ' + SESSION)
+        self.assertEqual(self.state.resume_command('agy', SESSION, True), 'agy --conversation ' + SESSION)
+        self.assertIsNone(self.state.resume_command('codex', SESSION, False))
+        self.assertIsNone(self.state.resume_command('codex', '', True))
+        self.assertIsNone(self.state.resume_command('codex', '   ', True))
+        self.assertIsNone(self.state.resume_command('codex', None, True))
+        self.assertIsNone(self.state.resume_command('claude-code', SESSION, True))
+        quoted = self.state.resume_command('codex', "id with 'space'", True)
+        self.assertEqual(quoted, """codex resume 'id with '"'"'space'"'"''""")
+
 
 FAKE_CODEX = r"""#!/usr/bin/env python3
 import json, os, sys, time
@@ -342,6 +353,8 @@ class ResultFileFlowTests(FlowBase):
                           'markers': {'needUser': None, 'timeUp': None, 'done': None}, 'wrapUp': None,
                           'changedFiles': None, 'cleanup': None, 'commandsTruncated': False})
         self.assertEqual(result['repository'], str(self.repo.resolve()))
+        self.assertIsNone(result['resumeCommand'])
+        self.assertNotIn('接管会话：', output.stdout)
         self.assertEqual([c['exitCode'] for c in result['commands']], [0, 1])
         self.assertEqual(result['usage']['run'], result['usage']['session'])
         self.assertEqual(result['usage']['session']['inputTokens'], 124735)
@@ -363,6 +376,11 @@ class ResultFileFlowTests(FlowBase):
         self.assertEqual(result['usage']['session']['inputTokens'], 201493)
         self.assertEqual(result['usage']['note'], None)
         self.assertEqual(result['markers']['needUser'], None)
+        self.assertEqual(result['resumeCommand'], 'codex resume ' + SESSION)
+        lines = output.stdout.splitlines()
+        self.assertIn('接管会话：codex resume ' + SESSION, lines)
+        self.assertRegex(lines[-2], r'^delegate: result=\S+\.result\.json$')
+        self.assertRegex(lines[-1], RESULT_LINE)
 
     def test_resume_without_parent_usage_has_note(self):
         first = self.run_id(self.run_delegate('--resumable', '--', '任务', STUB_ANSWER='NEED_USER: 问题',
@@ -372,8 +390,43 @@ class ResultFileFlowTests(FlowBase):
         self.assertEqual((result['usage']['run'], result['usage']['note']), (None, '父轮用量未知'))
 
     def test_needs_input_markers(self):
-        result = self.result_of(self.run_delegate('--resumable', '--', '任务', STUB_ANSWER='NEED_USER: 选 A 还是 B？\n进度'))
+        output = self.run_delegate('--resumable', '--', '任务', STUB_ANSWER='NEED_USER: 选 A 还是 B？\n进度')
+        result = self.result_of(output)
         self.assertEqual((result['status'], result['markers']['needUser']), ('needs-input', '选 A 还是 B？\n进度'))
+        self.assertEqual(result['resumeCommand'], 'codex resume ' + SESSION)
+        lines = output.stdout.splitlines()
+        self.assertIn('接管会话：codex resume ' + SESSION, lines)
+        self.assertRegex(lines[-2], r'^delegate: result=\S+\.result\.json$')
+        self.assertRegex(lines[-1], RESULT_LINE)
+
+    def test_resumable_timeout_and_missing_session_resume_command(self):
+        wrapup = self.run_delegate('--resumable', '--', '任务', DELEGATE_TIMEOUT_SECONDS='12', STUB_SLEEP='30',
+                                   STUB_RESUME_ANSWER='TIME_UP: 做完第 1 步')
+        self.assertEqual(wrapup.returncode, 124, wrapup.stderr)
+        wrapup_result = self.result_of(wrapup)
+        self.assertEqual(wrapup_result['resumeCommand'], 'codex resume ' + SESSION)
+        self.assertIn('接管会话：codex resume ' + SESSION, wrapup.stdout.splitlines())
+        self.assertRegex(wrapup.stdout.splitlines()[-2], r'^delegate: result=\S+\.result\.json$')
+        self.assertRegex(wrapup.stdout.splitlines()[-1], RESULT_LINE)
+
+        fallback = self.run_delegate('--resumable', '--', '任务', DELEGATE_TIMEOUT_SECONDS='12', STUB_SLEEP='30',
+                                     STUB_RESUME_EXIT='1')
+        self.assertEqual(fallback.returncode, 124, fallback.stderr)
+        fallback_result = self.result_of(fallback)
+        self.assertEqual(fallback_result['resumeCommand'], 'codex resume ' + SESSION)
+        self.assertIn('接管会话：codex resume ' + SESSION, fallback.stdout.splitlines())
+
+        active = self.run_delegate('--resumable', '--', '任务', STUB_ANSWER='TIME_UP: 主动停')
+        self.assertEqual(active.returncode, 124, active.stderr)
+        active_result = self.result_of(active)
+        self.assertEqual(active_result['resumeCommand'], 'codex resume ' + SESSION)
+        self.assertIn('接管会话：codex resume ' + SESSION, active.stdout.splitlines())
+
+        missing = self.run_delegate('--resumable', '--', '任务', STUB_SESSION='')
+        self.assertEqual(missing.returncode, 0, missing.stderr)
+        missing_result = self.result_of(missing)
+        self.assertIsNone(missing_result['resumeCommand'])
+        self.assertNotIn('接管会话：', missing.stdout)
 
     def test_forced_timeout_fallback_records_wrapup_and_cleanup(self):
         output = self.run_delegate('--', '任务', DELEGATE_TIMEOUT_SECONDS='4', STUB_SLEEP='30')
