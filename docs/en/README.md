@@ -7,7 +7,7 @@ Simplified Chinese is delegate's default documentation language. English counter
 ## Choose a reading path
 
 - First use: read [README](../../README.en.md) prerequisites and quick start, then check local readiness with `/delegate:doctor`.
-- Daily use and troubleshooting: see README commands, output verification, and troubleshooting; `/delegate:help` is available inside a session.
+- Daily use and troubleshooting: see the [User & Troubleshooting Guide](user-guide.md) (quick reference in [README](../../README.en.md)); `/delegate:help` is available inside a session.
 - Design: read [Design and boundaries](DESIGN.md), then the [capability map](capability-map.md).
 - Development and review: read the module specifications and [Contributing](../../CONTRIBUTING.en.md), and run offline validation from the repository root. The new [Claude review specification](SPEC-claude-review.md) describes v0.5.0. Native Mac boundaries and isolated regressions passed; normal real reviews succeeded in both directions on their frozen source. Menu-to-script execution and dry-run were verified. Active model boundary attempts, authentication refresh and natural abnormal helpers remain unverified.
 - Upgrading: read [v0.21.2 release notes](releases/v0.21.2.md); when upgrading from v0.4.0, also read the command migration in [v0.5.0](releases/v0.5.0.md); see [Unreleased](releases/unreleased.md) for later changes.
@@ -16,7 +16,8 @@ Simplified Chinese is delegate's default documentation language. English counter
 
 | Content | 简体中文 | English |
 |---|---|---|
-| Installation, usage, and troubleshooting | [README](../../README.md) | [README](../../README.en.md) |
+| Installation and quick start | [README](../../README.md) | [README](../../README.en.md) |
+| User & troubleshooting guide | [用户手册](../user-guide.md) | [User guide](user-guide.md) |
 | Documentation index | [文档索引](../README.md) | This page |
 | Contributions and validation | [贡献指南](../../CONTRIBUTING.md) | [Contributing](../../CONTRIBUTING.en.md) |
 | Security reporting | [安全政策](../../SECURITY.md) | [Security policy](../../SECURITY.en.md) |
@@ -68,8 +69,8 @@ plugins/delegate/
   README.md                         Plugin-directory guide shipped with the installation cache
   hooks.json                        AGY hook config (SessionStart cold-start probing disabled)
   commands/                         review, run, doctor, help session entries
-  skills/                           Slim core skills (delegate-routing, delegate-review, delegate-run)
-  references/                       On-demand guides (run.md, review.md, doctor-and-help.md)
+  skills/                           Slim core skills (delegate-review, delegate-run)
+  references/                       On-demand guides (run.md, review.md, routing.md, doctor-and-help.md)
   hooks/                            On-demand readiness probe tools and doctor entry (SessionStart disabled)
   scripts/                          Backend invocation (Codex / Claude Code / AGY) and process management
   tests/                            Offline stub tests and regressions
