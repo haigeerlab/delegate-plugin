@@ -4,6 +4,8 @@
 
 简体中文 | [English](../docs/en/SPEC-release-prepare.md)
 
+> **状态：已退役（Retired）**：`scripts/release-prepare.sh`、`scripts/release_prepare.py` 与 `scripts/tests/test-release-prepare.py` 已下线移除，插件发版已统一由 `autopilot solo-release` 替代。以下保留历史规格原文。
+
 2026-11-21 起草。来源：生态总账 S101 r3（plugin-ecosystem 仓 `research/2026-11-21-合并之后的接管梳理.md`，提交 dd6c6d3，第一、三、四节），ecosystem-lead 转交（#21885，转自 autopr-design #21882），称用户已批准 r3，原话「按推荐批准」。用户 2026-11-21 在本会话接下并定排期（「接，排在后面」），确认需求摘要与 Q1～Q4 全按推荐（「都按推荐」）；同日批准本规格，原话「批准」。调用约定已与 autopr-design 对齐（#21966、#21967）。
 
 ## 起因

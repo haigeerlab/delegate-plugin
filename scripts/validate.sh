@@ -168,10 +168,6 @@ if ! python3 -B "${ROOT_DIR}/scripts/tests/test-validation-discovery.py"; then
   fail "验证文件发现回归未通过"
 fi
 
-if ! python3 -B "${ROOT_DIR}/scripts/tests/test-release-prepare.py"; then
-  fail "发版准备回归未通过"
-fi
-
 if ! python3 -B "${ROOT_DIR}/scripts/tests/test-run-suites.py"; then
   fail "套件执行器回归未通过"
 fi
@@ -205,8 +201,7 @@ if ! printf '%s\0' "${SUITE_FIELDS[@]+"${SUITE_FIELDS[@]}"}" |
     python3 -B "${ROOT_DIR}/scripts/run_suites.py" "${RUNNER_ARGS[@]+"${RUNNER_ARGS[@]}"}"; then
   STATUS=1
 fi
-# Actual OS/SSH/live suites require a separately prepared and authorized guest.
-# Keep their red/actual evidence separate; never relabel them as offline passes.
+# Live model/CLI suites are separate from offline validation; never relabel them as offline passes.
 
 if [ "${STATUS}" -ne 0 ]; then
   exit 1
