@@ -161,6 +161,14 @@ def _emit_git_acceptance(repo_root, baseline_head, baseline_changes, stream):
             stream.write(out if out.endswith('\n') else out + '\n')
 
 
+def _print_resume_command(line, events_path):
+    if ' resumable=true' not in line:
+        return
+    cmd = run_state.resume_command('agy', run_events.session_id(str(events_path)), True)
+    if cmd:
+        print('接管会话：%s' % cmd)
+
+
 def _tail_log(path):
     try:
         data = Path(path).read_bytes()
@@ -436,6 +444,7 @@ def run(args, *, model_source='host_default', effort_source='host_default'):
             if args.write:
                 print('写入授权：文件 %s（sha256 %s）' % (auth_path, auth_sha[:12]) if auth_path else '写入授权：当轮')
             print(run_state.usage_line(str(tmp_root), str(events_path), str(wrapup_events_path), parent_run_id or None, backend='agy'))
+            _print_resume_command(timeout_line, events_path)
             result_line = timeout_line
             exit_status = 124
             return 124
@@ -482,6 +491,7 @@ def run(args, *, model_source='host_default', effort_source='host_default'):
         if args.write:
             print('写入授权：文件 %s（sha256 %s）' % (auth_path, auth_sha[:12]) if auth_path else '写入授权：当轮')
         print(run_state.usage_line(str(tmp_root), str(events_path), None, parent_run_id or None, backend='agy'))
+        _print_resume_command(recorded, events_path)
         result_line = recorded
         if ' status=timeout ' in recorded:
             wrapup_mode = '主动停'

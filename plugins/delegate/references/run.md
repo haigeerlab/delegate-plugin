@@ -1,10 +1,10 @@
-# /delegate:run 参考（接口 1.12，1.3+ 执行能力）
+# /delegate:run 参考（接口 1.13，1.3+ 执行能力）
 
 `/delegate:run` 的命令说明受体积限制，1.3+ 各参数的用法和授权纪律写在这里（支持 Codex 与 AGY 执行后端；`--check` 已于 v0.21.0 下线）。使用下面任何一项之前先读完对应一节；没读到的纪律不能当作已获授权。
 
 ## 结果文件与 `--strict`
 
-- 每次启动过执行器（Codex 或 AGY）的运行都写一份 JSON 结果文件 `${TMPDIR:-/tmp}/delegate/<runId>.result.json`（0600），其中 `backend` 标明实际后端。有结果行时，结果行前一行是 `delegate: result=<路径>`；失败、中断、未能回收（退出 125）、空答复时这一行在 stderr，`status` 分别为 `failed`、`interrupted`、`unreaped`、`empty`。
+- 每次启动过执行器（Codex 或 AGY）的运行都写一份 JSON 结果文件 `${TMPDIR:-/tmp}/delegate/<runId>.result.json`（0600），其中 `backend` 标明实际后端。有结果行时，结果行前一行是 `delegate: result=<路径>`；失败、中断、未能回收（退出 125）、空答复时这一行在 stderr，`status` 分别为 `failed`、`interrupted`、`unreaped`、`empty`。当 `resumable=true` 且取得非空 `sessionId` 时，`resumeCommand` 记录可直接复制到终端接管的交互命令（Codex 为 `codex resume <sid>`，AGY 为 `agy --conversation <sid>`），元数据块同步打印 `接管会话：<cmd>`；其余情形 `resumeCommand` 为 `null` 且不打印该行。
 - 机器读取运行结果用这个文件，不解析过程日志。过程日志是两个文件：`<runId>.events.jsonl`（Codex 的 JSON 事件流或 AGY 的单次 JSON 响应）和 `<runId>.log`（stderr）；只按需用 `sed -n` 读片段。
 - token 口径：`usage.session` 是整个会话的总量，`usage.run` 是本次用量。Codex 的 `turn.completed` 返回会话累计值（续跑时 `usage.run` 取与上一轮差值）；AGY 的 `--output-format json` 返回单次调用用量（续跑时由 `run_state` 累加得到 `usage.session`）。不要把各轮的 `usage.session` 相加。
 - `--strict`：提示词要求最终答复首行必须是 `DONE:`、`NEED_USER:`（仅可续跑）或 `TIME_UP:`，并声明它优先于项目 AGENTS.md 的格式要求。缺标记判 `status=unmarked`、退出 1，不算完成，也不能续跑。

@@ -1,5 +1,5 @@
 {
-  "interface": "1.12",
+  "interface": "1.13",
   "review": {
     "command": "/delegate:review",
     "backends": ["codex", "claude-code", "agy"],
@@ -25,7 +25,7 @@
   "run": {
     "command": "/delegate:run", "backends": ["codex", "agy"], "write": "explicit",
     "resume": {"optIn": "--resumable", "option": "--resume", "backends": ["codex", "agy"],
-               "statuses": ["done", "needs-input", "timeout"]},
+               "statuses": ["done", "needs-input", "timeout"], "commandField": "resumeCommand"},
     "timeout": {"status": "timeout", "exitCode": 124},
     "result": {"schemaVersion": 1, "line": "delegate: result=<path>", "strict": "--strict",
                "statuses": ["done", "needs-input", "timeout", "unmarked", "failed", "interrupted", "unreaped", "empty"]},

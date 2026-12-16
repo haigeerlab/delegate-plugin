@@ -376,6 +376,8 @@ class AgyRunTests(_FixtureBase):
         self.assertEqual(result_json['usage']['run']['outputTokens'], 20)
         self.assertEqual(result_json['usage']['run']['cachedInputTokens'], 15)
         self.assertEqual(result_json['usage']['run']['reasoningOutputTokens'], 5)
+        self.assertIsNone(result_json['resumeCommand'])
+        self.assertNotIn('接管会话：', res.stdout)
 
     def test_write_mode_authorized_by_rules_file(self):
         auth = self.root / 'auth.txt'
@@ -400,6 +402,8 @@ class AgyRunTests(_FixtureBase):
         self.assertIn('--sandbox', inv['args'])
         self.assertIn('ALWAYS_INCLUDE_THIS_RULE', inv['stdin'])
         self.assertEqual(self._latest_result()['write'], True)
+        self.assertIsNone(self._latest_result()['resumeCommand'])
+        self.assertNotIn('接管会话：', res.stdout)
 
     def test_resumable_resume_continue_chain_and_cross_backend_rejection(self):
         r1 = self.run_cli(
@@ -411,6 +415,8 @@ class AgyRunTests(_FixtureBase):
         self.assertEqual(res1['status'], 'needs-input')
         self.assertEqual(res1['sessionId'], '11111111-2222-3333-4444-555555555555')
         self.assertTrue(res1['resumable'])
+        self.assertEqual(res1['resumeCommand'], 'agy --conversation 11111111-2222-3333-4444-555555555555')
+        self.assertIn('接管会话：agy --conversation 11111111-2222-3333-4444-555555555555', r1.stdout.splitlines())
         id1 = res1['runId']
 
         # Resume by agy
@@ -420,6 +426,8 @@ class AgyRunTests(_FixtureBase):
         res2 = self._latest_result()
         self.assertEqual(res2['status'], 'done')
         self.assertEqual(res2['sessionId'], '11111111-2222-3333-4444-555555555555')
+        self.assertEqual(res2['resumeCommand'], 'agy --conversation 11111111-2222-3333-4444-555555555555')
+        self.assertIn('接管会话：agy --conversation 11111111-2222-3333-4444-555555555555', r2.stdout.splitlines())
         self.assertIn('整个会话输入 100', r2.stdout)
         self.assertEqual(res2['usage']['session']['inputTokens'], 100)
         id2 = res2['runId']
@@ -432,6 +440,8 @@ class AgyRunTests(_FixtureBase):
         self.assertIn('DONE: continued task finished.', r3.stdout)
         res3 = self._latest_result()
         self.assertEqual(res3['sessionId'], '11111111-2222-3333-4444-555555555555')
+        self.assertEqual(res3['resumeCommand'], 'agy --conversation 11111111-2222-3333-4444-555555555555')
+        self.assertIn('接管会话：agy --conversation 11111111-2222-3333-4444-555555555555', r3.stdout.splitlines())
         self.assertEqual(res3['usage']['session']['inputTokens'], 150)
         self.assertIn('整个会话输入 150', r3.stdout)
 
@@ -457,7 +467,21 @@ class AgyRunTests(_FixtureBase):
         self.assertEqual(wrap.returncode, 124, wrap.stderr)
         self.assertIn('TIME_UP: 写完收尾汇报。', wrap.stdout)
         self.assertIn('收尾：收尾轮', wrap.stdout)
-        self.assertEqual(self._latest_result()['status'], 'timeout')
+        wrap_res = self._latest_result()
+        self.assertEqual(wrap_res['status'], 'timeout')
+        self.assertIsNone(wrap_res['resumeCommand'])
+        self.assertNotIn('接管会话：', wrap.stdout)
+
+        # Active TIME_UP on resumable run preserves conversation sessionId
+        active = self.run_cli(
+            'run', '--backend', 'agy', '--resumable', 'active time up',
+            env_extra={'AGY_STUB_RUN_RESP': 'TIME_UP: 主动停汇报'},
+        )
+        self.assertEqual(active.returncode, 124, active.stderr)
+        active_res = self._latest_result()
+        self.assertEqual(active_res['status'], 'timeout')
+        self.assertEqual(active_res['resumeCommand'], 'agy --conversation 11111111-2222-3333-4444-555555555555')
+        self.assertIn('接管会话：agy --conversation 11111111-2222-3333-4444-555555555555', active.stdout.splitlines())
 
         seed2 = self.run_cli(
             'run', '--backend', 'agy', '--resumable', 'seed task 2',
@@ -474,6 +498,8 @@ class AgyRunTests(_FixtureBase):
         self.assertEqual(fb.returncode, 124, fb.stderr)
         self.assertIn('delegate: 已中止，未取得进度说明', fb.stdout)
         self.assertIn('收尾：兜底', fb.stdout)
+        self.assertIsNone(self._latest_result()['resumeCommand'])
+        self.assertNotIn('接管会话：', fb.stdout)
 
 
 class ModelAndDefaultsTests(unittest.TestCase):

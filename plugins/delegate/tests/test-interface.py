@@ -77,14 +77,15 @@ class InterfaceTests(unittest.TestCase):
         self.assertIs(self.interface['review']['readOnly'], True)
 
     def test_resume_is_an_additive_minor_version(self):
-        self.assertEqual(self.interface['interface'], '1.12')
+        self.assertEqual(self.interface['interface'], '1.13')
         # External consumers read these two command fields; they must never change within major version 1.
         self.assertEqual(self.interface['review']['command'], '/delegate:review')
         self.assertEqual(self.interface['doctor']['command'], '/delegate:doctor')
         self.assertEqual(self.interface['run']['resume'], {
             'optIn': '--resumable', 'option': '--resume',
             'backends': [name for name, value in delegate_capabilities.BACKENDS.items() if value['resume']],
-            'statuses': ['done', 'needs-input', 'timeout']})
+            'statuses': ['done', 'needs-input', 'timeout'],
+            'commandField': 'resumeCommand'})
 
     def test_timeout_is_an_additive_minor_version(self):
         # run-timeout: the timeout status always exits 124; statuses is an open set.
@@ -130,7 +131,7 @@ class InterfaceTests(unittest.TestCase):
         # spec/review-severity.md / spec/review-recheck.md "接口 1.5" and spec/review-snapshot-recheck.md
         # "接口 1.6", spec/default-model.md E9 "接口 1.8"; nothing removed.
         expected = {
-            'interface': '1.12',
+            'interface': '1.13',
             'review': {'command': '/delegate:review', 'backends': ['codex', 'claude-code', 'agy'], 'readOnly': True,
                        'report': {'schemaVersion': 1,
                                   'fingerprint': {'field': 'scope.fingerprint', 'algorithm': 'blob-pairs-v1',
@@ -156,7 +157,7 @@ class InterfaceTests(unittest.TestCase):
             'run': {
                 'command': '/delegate:run', 'backends': ['codex', 'agy'], 'write': 'explicit',
                 'resume': {'optIn': '--resumable', 'option': '--resume', 'backends': ['codex', 'agy'],
-                           'statuses': ['done', 'needs-input', 'timeout']},
+                           'statuses': ['done', 'needs-input', 'timeout'], 'commandField': 'resumeCommand'},
                 'timeout': {'status': 'timeout', 'exitCode': 124},
                 'result': {'schemaVersion': 1, 'line': 'delegate: result=<path>', 'strict': '--strict',
                            'statuses': ['done', 'needs-input', 'timeout', 'unmarked', 'failed', 'interrupted',

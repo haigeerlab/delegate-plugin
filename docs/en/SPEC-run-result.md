@@ -165,6 +165,7 @@ A forced stop (wrap-up round or fallback) is still `timeout`, regardless of `--s
   "endedAt": "2026-10-27T05:33:52Z",
   "durationSeconds": 26.3,
   "sessionId": "01a17bd9-66cd-7b22-8b09-b1414082a390",
+  "resumeCommand": "codex resume 01a17bd9-66cd-7b22-8b09-b1414082a390",
   "answer": {"path": "/…/20261027133326.79650.answer", "bytes": 39},
   "markers": {"needUser": null, "timeUp": null, "done": null},
   "wrapUp": null,
@@ -203,6 +204,7 @@ Field notes:
   (The `lines` examples read "cleanup: 2 descendant processes of Codex before the abort: …" and "cleanup: nothing left after the abort".) `lines` are the original lines of the `.cleanup` file (the reports of both the main run and the wrap-up round are in it), plus the lines the wrapper prints in `stop_runner`. `leftoverPids` comes from the line 「中止后仍有残留，PID=…」 ("still left after the abort, PID=…"), `unreapedPid` from the line 「执行进程未能回收，PID=…」 ("execution process could not be reaped, PID=…"), and `wrapperForced` records that the line 「执行进程超时未退出，已强制结束」 ("execution process did not exit in time and was force-ended") appeared. When parsing finds nothing, the field is empty or `null` and `lines` is kept as is. Leftovers after KILL are only reported and do not change the exit code, as in 0.7.1.
 - Fields added by other modules: `authorization` and `check` (run-check), `rules` (run-rules), `timeoutSeconds` (run-longrun). A module's fields do not appear if that module is not used.
 - Since interface 1.8 ([default-model](SPEC-default-model.md)) every result file has `modelSource` and `effortSource` (`explicit`/`config`/`host_default`/`resumed`); `model` and `effort` are the values delegate actually passed to Codex, still `null` for the host default.
+- Since interface 1.13 every result file has `resumeCommand`: when `resumable` is `true` and a non-empty `sessionId` was captured, it holds the shell-quoted interactive command (`codex resume <sid>` for Codex, `agy --conversation <sid>` for AGY); plain non-resumable runs, missing `sessionId`, and failed/interrupted/unreaped/empty runs record `null`.
 
 ### State file
 
@@ -221,6 +223,12 @@ Unchanged, except that the success path gets one more line at the end (before th
 ```
 
 (Gloss: "usage: this run input 124,735 (cached 112,256) / output 391; whole session input 124,735".) When usage is `null` it reads 「用量：未知（<note>）」 ("usage: unknown (<note>)").
+
+Since interface 1.13, only when `resumable=true` and a non-empty `sessionId` was captured, one extra line is printed after the usage line and before `delegate: result=` and the result line (plain non-resumable runs omit this line):
+
+```text
+接管会话：codex resume 01a17bd9-66cd-7b22-8b09-b1414082a390
+```
 
 ### Retention and cleanup
 
