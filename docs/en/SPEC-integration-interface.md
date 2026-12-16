@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/integration-interface.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: Current interface version is `1.12`, supporting three backends (`codex`, `claude-code`, `agy`). `v0.21.0` removed the `srt`/`launchd` heavy isolation layer, `--check` (`run.check`), and `SessionStart` probing, returning to each CLI's native read-only boundary. Initial version text and incremental notes follow below.
+
 Drafted 2026-10-17 and approved by the user the same day. Prompted by ecosystem seam suggestions (spec-guard offering `/delegate:review` as a read-only second opinion at checkpoints; decision-inbox citing review conclusions). This module only turns delegate's existing capabilities and existing report format into a description other plugins can depend on by version. It adds no review behavior.
 
 ## Assumptions (confirmed by the user on 2026-10-17 as A1–A5)
@@ -82,11 +84,15 @@ Placed at the plugin root, following agent-relay: a consumer finds the enabled d
 | `schema_version` | Always `1` |
 | `execution_status` | `completed` / `conditions_missing` / `failed` / `timed_out` / `cancelled` |
 | `review_outcome` | `findings` / `no_findings_in_scope` / `inconclusive` |
-| `backend` | `codex` / `claude-code` |
+| `backend` | `codex` / `claude-code` / `agy` (`null` only when `reviewer.selection == "none"`) |
+| `criteria` | Since interface 1.7: `severity-v1`, `design-v1`, or `delivery-v2` |
+| `reviewer` | Since interface 1.7 (3 vendors in 1.9): `{vendor, backend, same_vendor, selection}` |
 | `scope.paths`, `scope.baseline`, `scope.diff_sha256`, `scope.files` | Review target and fingerprint: scope, baseline, diff digest, per-file sha256 |
+| `scope.fingerprint` | Since interface 1.4: `{algorithm, sha256, paths}`; set only for `commits` baseline, `null` otherwise |
 | `reviewed` | Files actually reviewed |
 | `unreviewed[]` | `{path, reason}`, files not reviewed and why |
-| `findings[]` | `{title, file, line, trigger, impact, evidence, suggestion, unverified}`; `line` may be `null` |
+| `findings[]` | `{title, file, line, trigger, impact, evidence, suggestion, unverified, severity}` (`line` may be `null`; `severity` since 1.5 is `blocking` / `suggestion`; `--profile design` may add `downgraded`) |
+| `recheck` | Since interface 1.5: `null` without `--previous-report`; otherwise `{previous_report_sha256, previous_fingerprint, items}` |
 | `limitations` | Limitation statements |
 | `model_source` | Since interface 1.8: where this review's model came from, `explicit`/`config`/`host_default` |
 | `decisions` | Since interface 1.12: `null` without `--decisions-file`, or `{sha256, count}` when provided |

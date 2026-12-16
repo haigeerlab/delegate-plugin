@@ -4,13 +4,13 @@
 
 delegate 只做一件事：把定好范围的审查或执行交给另一家执行器（Codex、Claude Code 或 Antigravity / AGY），并返回可核对的结果。它能把审查交给另一家并给出统一的审查报告，把已定方案的执行交给 Codex 或 AGY 并交回 Git 改动证据，支持停下问人后续跑和长任务，不点名时按用户配置的默认模型派。
 
-Claude Code / Codex / Antigravity（AGY）三宿主共享且可三方互调的审查与委托插件：**只读审查**支持 Codex、Claude Code 与 AGY 三个后端（`--backend auto` 优先选异厂商），**通用执行**支持 Codex 与 AGY；默认后端仍为 Codex。接口 1.3+ 的可续跑与续接、长任务、结果文件、完成后检查、事先写入授权和规则片段支持 Codex 与 AGY 两个执行后端；Claude Code 后端只做只读审查。主会话收到最终答复，过程日志留在本机。
+Claude Code / Codex / Antigravity（AGY）三宿主共享且可三方互调的审查与委托插件：**只读审查**支持 Codex、Claude Code 与 AGY 三个后端（`--backend auto` 优先选异厂商），**通用执行**支持 Codex 与 AGY；默认后端仍为 Codex。接口 1.3+ 的可续跑与续接、长任务、结果文件、事先写入授权和规则片段支持 Codex 与 AGY 两个执行后端；Claude Code 后端只做只读审查。主会话收到最终答复，过程日志留在本机。
 
-四个入口按职责划分：`/delegate:review` 做限定范围的只读审查，`/delegate:run` 执行 Codex 或 AGY 通用任务，`/delegate:doctor` 检查接入条件，`/delegate:help` 说明能力与迁移。Codex 使用对应的 `source-command-*` 技能入口，AGY 使用 `delegate-{review,run,doctor,help,routing}` 技能入口。
+四个入口按职责划分：`/delegate:review` 做限定范围的只读审查，`/delegate:run` 执行 Codex 或 AGY 通用任务，`/delegate:doctor` 检查接入条件，`/delegate:help` 说明能力与迁移。Codex 使用对应的 `source-command-*` 技能入口，AGY 使用精简核心技能（`delegate-routing`、`delegate-review`、`delegate-run`），体检与帮助按需通过 `references/doctor-and-help.md` 调用本地脚本。
 
 验证状态：两个方向（Codex→Claude Code、Claude Code→Codex）的真实审查都有成功记录；正常安装、四个入口的显示、从菜单到脚本的实际执行和无模型预览均已核对；模块已按分层标准完成本地验收。主动诱导模型写入或递归调用、认证刷新、异常的自然 helper 进程等安全场景仍未验证，现有真实记录也只对应各自当时的源码版本。详见[交付与验收记录](docs/verification/2026-10-13-delegate-delivery-status.md)和[分层验收结果](docs/verification/2026-10-14-delegate-layered-acceptance-result.md)。
 
-Claude 后端使用本机已有的 srt，默认从 PATH 解析，也可用 `DELEGATE_SRT_BIN` 指定绝对路径。换模型不保证审查更准确。
+v0.21.0 起已撤除 `srt` / `launchd` 重隔离层、`run_check`（`--check`）与 `SessionStart` 冷启动探测，各后端直接回归各自 CLI 原生只读/受限沙箱边界。换模型不保证审查更准确。
 
 主会话负责需求澄清、方案判断与最终验收。Codex 后端只接受 ChatGPT 登录，目的是减少主会话携带的过程上下文；实际使用哪个账号的额度取决于 Codex 登录账号，不保证节省总费用或总 token。
 
@@ -49,7 +49,7 @@ Claude 后端使用本机已有的 srt，默认从 PATH 解析，也可用 `DELE
 
 支持单次、非交互、同步委托，选择模型与推理档、默认只读、授权后可写、日志隔离、失败诊断和 Git 变更概览。当前两种模式都**只接受 Git 工作区**。
 
-Codex 执行可以续跑和续接：`--resumable` 起头的运行停下问用户或超时后用 `--resume` 续跑，done 之后用 `--continue` 接着派下一个任务，见[可续跑委托](plugins/delegate/README.md#可续跑委托)。插件不托管后台进程：带 `--timeout` 的长任务一律由调用方用宿主的后台模式调用，delegate 不提供后台启动、查询、取消或排队。
+Codex 与 AGY 执行可以续跑和续接：`--resumable` 起头的运行停下问用户或超时后用 `--resume` 续跑，done 之后用 `--continue` 接着派下一个任务，见[可续跑委托](plugins/delegate/README.md#可续跑委托)。插件不托管后台进程：带 `--timeout` 的长任务一律由调用方用宿主的后台模式调用，delegate 不提供后台启动、查询、取消或排队。
 
 插件不提供自动重试、第四后端或团队配额管理；不负责自动提交、推送或发布，也不保证结果正确或模型遵守全部指令。
 
@@ -63,22 +63,11 @@ Codex 执行可以续跑和续接：`--resumable` 起头的运行停下问用户
 | Python 3、Git、Bash | 运行脚本所需；兼容 macOS 自带 Bash 3.2 |
 | 业务项目 | Git 工作区；允许已有未提交修改。`/delegate:review` 要求仓库已有提交（HEAD），尚无提交的仓库只能使用 `/delegate:run` |
 | Node.js、npm | 使用下方 npm 安装 Codex 的方式时需要 |
-| Claude Code 审查后端（可选） | 仅 `--backend claude-code` 需要：macOS、原版 Claude Code ≥2.1.295 且已登录、Node.js ≥22.12.0、已安装的 srt 0.0.79、可用的用户 GUI launchd 域；插件不自动安装或登录 |
+| Claude Code 审查后端（可选） | 仅 `--backend claude-code` 需要：原版 Claude Code ≥2.1.295 且已登录，沿用本机 CLI 原生只读模式（`--safe-mode` + 禁止写工具）与进程组有界执行；插件不自动安装或登录 |
 
-Codex 执行路径沿用 v0.4.0 的验证环境：Claude Code 2.1.291、Codex CLI 0.160.0、Python 3.10、Bash 3.2。v0.5.0 的 Claude 审查后端实测 macOS 15.7.3 arm64 与原版 Claude Code 2.1.296。这些是已验证环境，未声明更早版本的最低兼容线，也未验证 Windows 或 Linux。下方快速开始用 `@latest` 安装当时的最新 Codex，不固定到上述版本；实际版本以 `codex --version` 为准。
+Codex 执行路径沿用 v0.4.0 的验证环境：Claude Code 2.1.291、Codex CLI 0.160.0、Python 3.10、Bash 3.2。这些是已验证环境，未声明更早版本的最低兼容线，也未验证 Windows。下方快速开始用 `@latest` 安装当时的最新 Codex，不固定到上述版本；实际版本以 `codex --version` 为准。
 
 Codex 后端的认证状态通过 CLI 检查，不以 `auth.json` 是否存在为依据。API key 登录和未知认证状态会被拒绝；执行时清除 `OPENAI_API_KEY`、`CODEX_API_KEY`，并指定 ChatGPT 认证和 OpenAI provider。凭据存储由 Codex CLI 管理，可能使用 `CODEX_HOME` 下的文件或系统钥匙串。[Codex 认证说明](https://learn.chatgpt.com/docs/auth)
-
-Claude 审查后端的 srt 是 npm 包 `@anthropic-ai/sandbox-runtime`，插件不替你安装。需要时在终端安装并核对版本：
-
-```bash
-npm install -g @anthropic-ai/sandbox-runtime@0.0.79
-srt --version
-node --version
-claude --version
-```
-
-`srt --version` 须输出 `0.0.79`（其他版本会被拒绝），`node --version` 不低于 `v22.12.0`，`claude --version` 不低于 2.1.295。装好后运行 `/delegate:doctor --backend claude-code` 确认。
 
 ## 快速开始
 
@@ -121,9 +110,9 @@ claude
 /delegate:doctor
 ```
 
-不带参数时检查默认的 Codex 后端；准备使用 Claude 审查后端时改为输入 `/delegate:doctor --backend claude-code`，核对 srt、Node、CLI 版本与已有认证。
+不带参数时检查默认的 Codex 后端；准备使用 Claude 审查或 AGY 后端时改为输入 `/delegate:doctor --backend claude-code` 或 `/delegate:doctor --backend agy`，核对 CLI 版本、原生只读边界与已有认证。
 
-Codex 路径的 doctor 会刷新本地安装与登录状态，检查部分中文全局 AGENTS.md 规则。两种后端的 doctor 都不发起模型任务；退出 0 表示诊断完成，应阅读问题数量和文字原因。基础条件可用不等于远端、额度或模型权限已验证。
+三种后端的 doctor 都不发起模型任务（Codex 路径还会检查部分中文全局 AGENTS.md 规则）；退出 0 表示诊断完成，应阅读问题数量和文字原因。基础条件可用不等于远端、额度或模型权限已验证。
 
 ### 4. 执行首次只读委托
 
@@ -179,13 +168,12 @@ Codex 0.162.1 将这四条源命令转换为 skill（0.162.1 是核对此转换�
 | `--write` | `workspace-write` 沙箱；须用户当前轮明确授权；不提交，提交由调用方完成 |
 | `--model <slug>` | 按原值传给所选后端；省略则采用 Codex 配置。入口先拒绝语法非法、属于另一后端模型族的值（以及 Claude 的 `opusplan`），退出码 64；未知但语法合法的 slug 由所选 CLI 报错 |
 | `--effort <level>` | 透传推理档；合法值取决于模型和 CLI 版本 |
-| `--resumable` | 可续跑模式：Codex 可停下问用户（`status=needs-input`），超时后可续跑；见[可续跑委托](plugins/delegate/README.md#可续跑委托) |
+| `--resumable` | 可续跑模式：Codex 与 AGY 可停下问用户（`status=needs-input`），超时后可续跑；见[可续跑委托](plugins/delegate/README.md#可续跑委托) |
 | `--resume <runId>` | 带用户原话续跑最近一轮状态为 needs-input 或 timeout 的可续跑运行 |
 | `--continue <runId>` | 在 `--resumable` 链上状态为 done 的一轮之后，接着派下一个任务（接口 1.3） |
 | `--timeout <秒>` | 把期限放大到 541～7200 秒（默认 540）；带它就须用宿主后台模式调用，见[长任务](plugins/delegate/README.md#长任务) |
 | `--strict` | 最终答复首行须是 `DONE:`、`NEED_USER:` 或 `TIME_UP:`，缺标记判 `status=unmarked`、退出 1；见[结果文件](plugins/delegate/README.md#结果文件) |
-| `--check "<命令>"` | 运行以 done 结束后，在仓库根不经 shell 执行检查命令，结果写进结果文件；命令只能取自用户批过的项目检查命令 |
-| `--authorized-by <文件>` | 须与 `--write` 同用：记录事先写入授权文件的路径和 sha256，整条链须用同一文件；适用条件见[检查与事先写入授权](plugins/delegate/README.md#检查与事先写入授权) |
+| `--authorized-by <文件>` | 须与 `--write` 同用：记录事先写入授权文件的路径和 sha256，整条链须用同一文件；适用条件见[事先写入授权](plugins/delegate/README.md#事先写入授权) |
 | `--rules-file <文件>` | 把本次委托专用的规则片段（最多 16 KiB）原样放进提示词，见[规则片段](plugins/delegate/README.md#规则片段) |
 | `--` | 终止选项解析，允许任务以 `-` 开头 |
 | `--help` / `-h` | wrapper 的本地参数帮助，不依赖 Codex；不是新增会话命令 |
@@ -198,13 +186,14 @@ bash /path/to/delegate-plugin/plugins/delegate/scripts/codex-exec.sh --write "�
 
 Claude 的 Bash 工具 timeout 设为 `600000` 毫秒。wrapper 的 Codex 执行期限默认为 **540 秒**；`DELEGATE_TIMEOUT_SECONDS` 只能把默认值缩短（正整数，超过 540 按 540，非法或非正值回落 540）。`--timeout <秒>` 可把期限放大到 541～7200 秒，带 `--timeout` 时忽略该环境变量，并且须用宿主后台模式调用、等完成通知（超过 540 秒即须后台，不按 Claude Code 的 Bash 前台上限 600 秒自行判断），见[长任务](plugins/delegate/README.md#长任务)。认证探测每项最多 5 秒。中止（到期或 TERM/INT/HUP）时会先冻结 Codex，再回收它的全部后代进程组，包括换了进程组或会话的 shell 命令；每一步先 TERM、最多等 2 秒再强制终止，清理结果（后代清单、有无残留、残留 PID）输出到 stderr。执行期限不包括前置探测与后置 Git 检查；Codex 正常结束后自己留下的后台进程不保证被回收。
 
-## 双后端只读审查（v0.5.0）
+## 三后端只读审查
 
 常用范围无需手写 JSON：
 
 ```text
 /delegate:review --backend codex --base main --head HEAD
 /delegate:review --backend claude-code --paths src/payments --changes working-tree --exclude src/payments/generated
+/delegate:review --backend agy --paths src/payments --model gemini-4-carbon-low
 /delegate:review --paths src/payments --module payments --spec spec/payments.md --plan tasks/payments/plan.md --dry-run
 /delegate:review --context /path/review.json
 ```
@@ -217,11 +206,15 @@ paths/module 默认读取 HEAD，未提交内容须显式 changes；include-untr
 ```bash
 /bin/bash /path/to/delegate-plugin/plugins/delegate/scripts/delegate-exec.sh --backend claude-code --review-context /path/review.json --model sonnet "审查指定范围"
 /bin/bash /path/to/delegate-plugin/plugins/delegate/scripts/delegate-exec.sh --backend codex --review-context /path/review.json "审查同一范围"
+/bin/bash /path/to/delegate-plugin/plugins/delegate/scripts/delegate-exec.sh --backend agy --review-context /path/review.json "审查同一范围"
 ```
 
-Claude 需明确范围，可用 review 的快捷参数或高级 context JSON，仅支持只读，拒绝 `--write` / `--effort`；轮次默认 12，预算可选。两后端使用同一固定上下文、快照和结果合同。当前只支持 Mac 本机路径，要求原版 Claude ≥2.1.295（已核对基线）、Node ≥22.12.0、srt 0.0.79 和可用的用户 GUI launchd 域。当前实测 macOS 15.7.3 arm64；内核接口检查失败时停止，不降级清理。
+三家后端共用同一固定上下文、快照和结果合同，各自回归对应 CLI 的原生只读边界：
+- **Codex**：`read-only` 沙箱与 `approval_policy="never"`；
+- **Claude Code**：原版 Claude ≥2.1.295，仅只读审查，拒绝 `--write` / `--effort`（轮次默认 12，预算可选），通过原生 `--safe-mode`、`--restricted`、工具白名单/禁用写工具（`--disallowedTools`）与进程组有界执行；
+- **Antigravity（AGY）**：`--mode plan --sandbox --output-format json --json-schema`。
 
-`claude`、`node`、`srt` 默认从 PATH 解析；已有独立安装可用 `DELEGATE_CLAUDE_BIN`、`DELEGATE_NODE_BIN`、`DELEGATE_SRT_BIN` 指定绝对路径，例如在上述命令前加 `DELEGATE_SRT_BIN=/absolute/existing/srt`。沿用原版 CLI 的本机认证，不复制凭据、不安装/升级/登录、不改全局配置。旧 guest 配置明确拒绝。首版拒绝自定义认证目录、API/provider 环境覆盖及本地管理配置，避免静默切换认证；条件不足不换后端。精确范围/配置/结果见 [claude-review 合同](spec/claude-review.md#可执行-json-示例与配置)。`/delegate:doctor --backend claude-code` 在同一 Mac 只读边界中核实运行依赖、CLI 与已有认证，不调用模型，不受 Codex 认证失败阻挡。
+`claude` 与 `agy` 默认从 PATH 解析；已有独立安装可用 `DELEGATE_CLAUDE_BIN`、`DELEGATE_AGY_BIN` 指定绝对路径，例如在上述命令前加 `DELEGATE_CLAUDE_BIN=/absolute/existing/claude`。Claude 路径沿用原版 CLI 本机认证，不复制凭据、不安装/升级/登录、不改全局配置，并拒绝自定义认证目录、API/provider 环境覆盖及本地管理配置；条件不足不换后端。精确范围/配置/结果见 [claude-review 合同](spec/claude-review.md#可执行-json-示例与配置) 与 [AGY 后端合同](spec/agy-backend.md)。`/delegate:doctor --backend claude-code` 与 `/delegate:doctor --backend agy` 在无模型条件下核实对应 CLI 与边界，不受 Codex 认证失败阻挡。
 
 共同报告区分执行状态和审查结论，列出已审/未审及可定位证据。空/坏结果、拒权、达限、部分覆盖均不当作无问题。最终报告与安全诊断日志分别保存到私有 `${TMPDIR:-/tmp}/delegate-review/`，保留最多 50 组；常规返回不包含原始过程。两方向普通真实审查已有成功记录，菜单到公共脚本的实际执行及 dry-run 已验收；主动模型写入/递归、认证刷新、自然异常 helper 和长期稳定性仍未验证。新增真实模型验收须单独授权。
 
@@ -308,20 +301,17 @@ claude plugin marketplace remove delegate-marketplace
 | 命令找不到 | 检查已加载插件、命名空间和安装来源；更新后启动新会话，开发时可用 `--plugin-dir` |
 | Codex 缺失或版本命令失败 | `codex --version`；修复安装与 PATH |
 | 未登录、API key 登录或未知认证 | `codex login status`；执行 `codex login` 选择 ChatGPT 登录 |
-| 没有自动出现委托提议 | 不是故障：v0.5.0 起不按每轮输入自动提醒，提议只在你明确请求委托时出现。直接说明要委托的任务，或使用 `/delegate:run`、`/delegate:review`；怀疑基础条件有问题时运行 `/delegate:doctor` 刷新缓存并查看报告 |
+| 没有自动出现委托提议 | 不是故障：v0.5.0 起不按每轮输入自动提醒，提议只在你明确请求委托时出现。直接说明要委托的任务，或使用 `/delegate:run`、`/delegate:review`；怀疑基础条件有问题时按需运行 `/delegate:doctor` 查看报告 |
 | 不是 Git 工作区（64） | 进入业务 Git 仓库；没有非 Git 绕过开关 |
 | 参数错误（64） | 查 `/delegate:help` 或脚本 `--help`；直接运行脚本时把任务作为一个参数 |
 | 超时（124） | 看日志尾部和 Git 状态，核实任务规模；人工决定是否重试 |
 | 失败或空答复 | 查错误、日志路径和真实 diff；失败修改不会自动撤销 |
 | 停在等待确认 | 检查实际生效的全局/项目 AGENTS.md，给仅用于交互的流程章节注明非交互豁免 |
 | review 报缺少范围（64） | 提供 `--paths`、`--base`、`--changes` 或 `--context` 之一；不会自动扫描整个项目。可先加 `--dry-run` 预览解析结果 |
-| Claude 后端条件不足（127） | 运行 `/delegate:doctor --backend claude-code`；核对 `claude`、`node`、`srt` 版本（要求与安装命令见[前置条件](#前置条件)），必要时用 `DELEGATE_CLAUDE_BIN`、`DELEGATE_NODE_BIN`、`DELEGATE_SRT_BIN` 指定已有绝对路径。不会自动改用 Codex |
+| Claude / AGY 后端条件不足（127） | 运行 `/delegate:doctor --backend claude-code` 或 `/delegate:doctor --backend agy`；核对 `claude` / `agy` 版本与可执行权限（要求见[前置条件](#前置条件)），必要时用 `DELEGATE_CLAUDE_BIN`、`DELEGATE_AGY_BIN` 指定已有绝对路径。不会自动改用其他后端 |
 | Claude 后端报 `native_authentication_environment_unverified` | 当前环境设置了自定义认证目录、API key/token、第三方 provider，或指向非官方地址的 `ANTHROPIC_BASE_URL`。用 `env \| cut -d= -f1 \| grep -E '^(ANTHROPIC_\|CLAUDE_)'` 只列出变量名核对（不要直接 `env \| grep`，会把密钥值打到终端；也不要把环境变量输出贴进 Issue），然后在终端里去掉这些变量再运行。Claude Desktop 会话自带的 `ANTHROPIC_BASE_URL=https://api.anthropic.com`（官方默认地址）会被放行，不会触发此错误 |
-| Claude 后端报 `macos_required`、`launchd_` 开头或 `macos_process_api_` 开头的诊断 | Claude 后端只支持 macOS，并要在当前用户的 GUI launchd 域里启动临时任务、用内核进程接口核对进程边界。非 macOS 报 `macos_required`；`launchctl` 无法调用、无法观测或启动任务失败（例如在缺少图形登录的 SSH、tmux 等会话中可能出现；具体由哪一项触发未逐一实测）报 `launchd_control_unavailable`、`launchd_observation_unverified` 或 `launchd_start_failed`；内核接口检查失败报 `macos_process_api_unavailable`、`macos_process_api_unverified` 或 `process_identity_unverified`。review 退出 127，`/delegate:doctor --backend claude-code` 显示 `条件不足：<诊断码>`。在已登录图形界面的 Mac 本机终端或 Claude Code 中重试，或改用 `--backend codex`；不会自动回退 |
-| Codex 审查报 `codex_inline_input_limit` | 审查输入超过 1 MiB，不会截断或自动分批；用更小的 `--paths` 或加 `--exclude` 分次审查 |
+| Codex 审查报 `codex_inline_input_limit`（或 AGY 报 `agy_inline_input_limit`） | 审查输入超过 1 MiB，不会截断或自动分批；用更小的 `--paths` 或加 `--exclude` 分次审查 |
 | Codex 审查报 `codex_turn_failed`（可能同时有 `codex_output_schema_rejected`） | Codex 已启动，但这一轮被服务端或 CLI 判为失败；报告只保留固定码，不含错误原文。带 `codex_output_schema_rejected` 表示审查结果 schema 被模型服务拒绝，v0.8.4 及以前就是这种情况（Codex 审查全部失败），升级到 v0.8.5 或更新版本。其他情况核对 `codex login status`、额度与网络后人工决定是否重试 |
-| Claude 后端报 `claude_api_tls_untrusted`（常与 `claude_api_server_error` 一起出现） | 沙箱里的 claude 不信任访问 Anthropic API 时拿到的 TLS 证书。常见原因是 Cloudflare WARP、公司代理等会解密 TLS 的网络。v0.8.6 起，delegate 每次运行会自动把系统里管理员或用户**明确设为信任**的证书以只读方式追加给沙箱里的 claude，多数情况下不再出现；仍出现时，先运行 `/delegate:doctor --backend claude-code` 看导出了几张证书，并确认该网络的根证书在「钥匙串访问」里被设为「始终信任」。也可以在该网络的管理设置中把 Anthropic 域名设为不解密，或改用 `--backend codex`。delegate 不会打开 srt 的 trustd 放行，也不扩大网络放行范围 |
-| Claude 后端报 `system_trust_export_unavailable`（不影响运行） | 导出系统明确信任的证书失败（`security` 命令失败、超时、输出无法解析，或超过 64 张 / 1 MiB），本次没有追加任何证书，审查照常进行，沙箱只用 CLI 自带的公共根证书。只有在随后还出现 `claude_api_tls_untrusted` 时才需要处理：检查 `/usr/bin/security trust-settings-export -d` 能否正常运行 |
 | review 报 `repository_has_no_commits`（127，`--dry-run` 也一样） | 仓库还没有任何提交（没有 HEAD），模型没有启动。`/delegate:review` 要求已有提交，加 `--changes working-tree --include-untracked` 也绕不过；先 `git add` 要审的文件并 `git commit` 一次再审。v0.8.3 及以前同一情况报 `git_probe_failed` |
 | review 报 `fingerprint_inputs_inconsistent`（127） | 审两个提交之间的改动时，git 给出的文件条目和要审的文件对不上，为了不输出半截指纹，这次审查没有启动模型。正常情况下不会出现；先确认两个提交都存在、审查期间没有改动仓库，再重试一次。还是这样，请把命令（不含私有路径）报到 Issues |
 | review 报 `previous_report_unreadable`、`previous_report_invalid` 或 `previous_report_scope_mismatch`（127） | `--previous-report` 给的上一轮报告读不到或不是 JSON、结构不对或上一轮没有结论、或与本轮范围不同（`--paths`／`--exclude`、基准模式、`commits` 下的 `--base` 要和上一轮一致），模型没有启动。换成上一轮 `/delegate:review` 标准输出保存的 JSON 报告，并用同样的范围参数 |
@@ -342,7 +332,7 @@ doctor 会刷新临时缓存，不修改业务文件。它只做部分中文全�
 | detection（探测） | 共享基础检查、身份绑定缓存、原子写入、doctor | `backend.py` + `detect.py` + shell 入口 |
 | routing（路由） | 显式委托请求的可选判据及确认纪律 | 命令 + `references/routing.md`；旧prompt/route静默兼容 |
 
-v0.5.0 不注册UserPromptSubmit，不按每轮输入自动提醒或探测。SessionStart静默刷新基础条件，doctor按需报告；缓存有效期 8 小时，绑定 CLI 路径、Codex home、插件根目录与版本；未来时间、旧格式、身份变化和坏文件都会失效。缓存不保证当前认证有效，真正执行前总会重新检查登录。
+v0.21.0 已移除 `UserPromptSubmit` 与 `SessionStart` 冷启动后台探测，不再按每轮或启动会话自动探测；按需通过 `/delegate:doctor` 检查与刷新（Codex 基础检查缓存有效期 8 小时，绑定 CLI 路径、Codex home、插件根目录与版本；未来时间、旧格式、身份变化和坏文件都会失效；真正执行前总会重新检查登录）。
 
 阅读顺序和两种语言的对应页见[文档索引](docs/README.md)。设计见 [DESIGN.md](DESIGN.md)，模块职责见[能力图](spec/CAPABILITY-MAP.md)，精确合同见[通道](spec/channel.md)、[探测](spec/detection.md)和[路由](spec/routing.md)规格。发行变化见 [v0.21.0](docs/releases/v0.21.0.md)、[v0.20.0](docs/releases/v0.20.0.md)、[v0.19.0](docs/releases/v0.19.0.md)、[v0.18.0](docs/releases/v0.18.0.md)、[v0.17.0](docs/releases/v0.17.0.md)、[v0.16.0](docs/releases/v0.16.0.md)、[v0.15.0](docs/releases/v0.15.0.md)、[v0.14.0](docs/releases/v0.14.0.md)、[v0.13.2](docs/releases/v0.13.2.md)、[v0.13.1](docs/releases/v0.13.1.md)、[v0.13.0](docs/releases/v0.13.0.md)、[v0.12.6](docs/releases/v0.12.6.md)、[v0.12.5](docs/releases/v0.12.5.md)、[v0.12.4](docs/releases/v0.12.4.md)、[v0.12.3](docs/releases/v0.12.3.md)、[v0.12.2](docs/releases/v0.12.2.md)、[v0.12.1](docs/releases/v0.12.1.md)、[v0.12.0](docs/releases/v0.12.0.md)、[v0.11.0](docs/releases/v0.11.0.md)、[v0.10.0](docs/releases/v0.10.0.md)、[v0.9.0](docs/releases/v0.9.0.md)、[v0.8.6](docs/releases/v0.8.6.md)、[v0.8.5](docs/releases/v0.8.5.md)、[v0.8.4](docs/releases/v0.8.4.md)、[v0.8.3](docs/releases/v0.8.3.md)、[v0.8.2](docs/releases/v0.8.2.md)、[v0.8.1](docs/releases/v0.8.1.md)、[v0.8.0](docs/releases/v0.8.0.md)、[v0.7.1](docs/releases/v0.7.1.md)、[v0.7.0](docs/releases/v0.7.0.md)、[v0.6.0](docs/releases/v0.6.0.md)、[v0.5.3](docs/releases/v0.5.3.md)、[v0.5.2](docs/releases/v0.5.2.md)、[v0.5.1](docs/releases/v0.5.1.md) 与 [v0.5.0](docs/releases/v0.5.0.md)，后续修改见[未发布记录](docs/releases/unreleased.md)。
 
@@ -356,7 +346,7 @@ v0.5.0 不注册UserPromptSubmit，不按每轮输入自动提醒或探测。Ses
 /bin/bash scripts/validate.sh
 ```
 
-总入口包含语法、清单必填字段、判决器自检、3 个 shell 产品套、34 个循环注册的 Python 回归套（其中 `reap-fake-endpoint` 在本机没有 codex 时跳过），以及源码发现回归和隔离策略 policy-only 套。v0.15.0 发布验证为 608 项 Python、53 项 shell 和 19 项 eval；实际 OS、宿主与真实模型证据另列，不计作离线通过。免费总验证不发起模型请求；doctor 规则测试已自行配置 CLI 桩、合成登录状态和临时日志，不再依赖外层 Codex 的安装或登录。[F8 实际修复验证](docs/verification/2026-10-08-f8-applied.md)包含无外层 CLI 和外层拒绝登录的结果。
+总入口包含语法、清单必填字段、Skill frontmatter、Bash 3.2 兼容、判决器自检、3 个 shell 产品套、28 个循环注册的 Python 回归套（其中 `reap-fake-endpoint` 在本机没有 codex 时跳过），以及仓库脚本与清单一致性回归。v0.21.0 已通过 `scripts/validate.sh` 离线全量验证与 `claude plugin validate`；实际 OS、宿主与真实模型证据另列，不计作离线通过。免费总验证不发起模型请求；doctor 规则测试已自行配置 CLI 桩、合成登录状态和临时日志，不再依赖外层 Codex 的安装或登录。[F8 实际修复验证](docs/verification/2026-10-08-f8-applied.md)包含无外层 CLI 和外层拒绝登录的结果。
 
 开发约定、单独测试入口、付费 live 验证和双语维护规则见 [贡献指南](CONTRIBUTING.md)。问题和建议统一通过 [GitHub Issues](https://github.com/haigeerlab/delegate-plugin/issues) 反馈，Bug 提交步骤见下节。
 

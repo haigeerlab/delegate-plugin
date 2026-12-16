@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/routing.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: Core skills were slimmed (`delegate-routing`, `delegate-review`, `delegate-run`), `SessionStart` cold-start probing and `--check` were removed, and three-backend delegation (Codex / Claude Code / AGY) is active. Historical specification text is preserved below.
+
 
 Per-prompt UserPromptSubmit routing reminders are removed. Codex readiness proves neither the host, delegation intent nor Claude availability. Explicit requests use shared commands/skill with independent host/backend selection: default Codex, explicit Claude only for scoped read-only review. No opposite-host auto-routing, parameter/model mixing or fallback; see [claude-review](SPEC-claude-review.md). Explicit delegation and write authorization remain required, without reconfirming the same authorized scope.
 

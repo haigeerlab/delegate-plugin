@@ -2,6 +2,8 @@
 
 [简体中文](../../decisions/ADR-002-claude-review-isolation.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: The `srt`/`launchd` heavy isolation layer in this ADR was removed in `v0.21.0`. Claude Code review now uses the official CLI's native read-only boundary (`--safe-mode` + disallowed write tools + bounded process-group execution) alongside three-backend support (Codex / Claude Code / AGY). Historical text is preserved below.
+
 See [ADR-004](ADR-004-native-mac-review.md) for current native Mac process control. Initial decisions and later Linux revision context below do not establish historical support.
 
 Status: Accepted (design decision, not implementation/acceptance). Date: 2026-10-09.

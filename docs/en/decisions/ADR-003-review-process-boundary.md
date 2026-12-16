@@ -2,6 +2,8 @@
 
 English | [简体中文](../../decisions/ADR-003-review-process-boundary.md)
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: The `srt` / Linux VM / `launchd` heavy isolation design in this ADR was removed and superseded in `v0.21.0` by native CLI read-only boundaries across three backends (Codex / Claude Code / AGY). Historical text is preserved below.
+
 2026-10-10: After the user narrowed scope to the current native Mac, [ADR-004](ADR-004-native-mac-review.md) defines the current execution environment. The old design/approvals/model-free evidence below remain historical, not deployment prerequisites.
 
 Status: Accepted for design and free implementation/tests; not runtime-accepted. Date: 2026-10-09.

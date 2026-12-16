@@ -2,6 +2,8 @@
 
 简体中文 | [English](../en/decisions/ADR-003-review-process-boundary.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：本 ADR 的 `srt` / Linux VM / `launchd` 重隔离方案已于 `v0.21.0` 撤除并归档，当前采用各后端 CLI 原生只读边界（Codex / Claude Code / AGY）。以下保留历史文本。
+
 2026-10-10：用户收敛为当前 Mac 本机后，当前执行环境改由 [ADR-004](ADR-004-native-mac-review.md) 定义。以下保留旧设计、批准与无模型证据；不再作为当前部署前置。
 
 状态：Accepted（设计及免费实现测试；实际运行未验收）。日期：2026-10-09。

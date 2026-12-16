@@ -2,6 +2,8 @@
 
 简体中文 | [English](../docs/en/SPEC-detection.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：`SessionStart` 冷启动后台探测与 Claude `srt`/`launchd` 边界预检已于 `v0.21.0` 撤除；`/delegate:doctor` 按需检查 Codex / Claude Code（原生 CLI 只读边界）/ AGY 三后端及 `--reviewers`。以下保留历史规格原文。
+
 
 本页缓存与原 doctor 仍只描述 Codex。新增 `review_doctor.py --backend claude-code` 在同一 Mac 本机只读/进程边界核实 srt/Node、CLI 版本/参数及已有认证；不调用 Codex、不改检测缓存、不安装/登录或调用模型。真实模型、工具与额度仍未验证，审查继续使用相同边界，详见 [claude-review](claude-review.md)，Codex 认证失败不能阻挡显式选择。
 

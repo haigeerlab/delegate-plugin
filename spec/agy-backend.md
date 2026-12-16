@@ -2,6 +2,8 @@
 
 简体中文 | [English](../docs/en/SPEC-agy-backend.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：`--check`（`run_check` / `BACKENDS['agy']['check']`）与 `SessionStart` 冷启动探测（`--agy-session-start`）已于 `v0.21.0` 下线移除，当前三后端（Codex / Claude Code / AGY）均回归 CLI 原生只读/受限沙箱边界。以下保留原规格原文。
+
 ## 目标
 
 将 Antigravity CLI（`agy`）接入为 `delegate` 的第三个显式执行后端（`--backend agy`），支持 `review` 只读审查、`run` 通用执行（含 `--write`、续跑、长任务、结果文件、检查与写入授权、规则片段）、`doctor --backend agy` 无模型体检，以及 `--backend auto --author-host ...` 三厂商（`openai` / `anthropic` / `google`）异厂商优先选审，实现 Claude Code、Codex 与 Antigravity（AGY）三方互调；接口升 `1.9`（纯增量）。

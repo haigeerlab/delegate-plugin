@@ -4,6 +4,8 @@
 
 简体中文 | [English](../docs/en/SPEC-reviewer-selection.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：已自 `v0.15.0`（接口 1.9）起支持三厂商（`codex`/`openai`、`claude-code`/`anthropic`、`agy`/`google`），且 `v0.21.0` 已撤除 Claude `srt`/`launchd` 边界预检并移除 `SessionStart` 探测，各后端按原生只读 CLI 预检。以下保留原规格原文。
+
 2026-11-24 起草。来源与批准同 [design-review-criteria](design-review-criteria.md)：生态总账 S110 第五节（第二审查者）、第七节 delegate 行；用户 2026-11-24 确认需求与 Q1～Q7（「说完了，按推荐定」）、插入能力图（「确认写入」）、用法草案（「批准」）。本规格兼作技术方案与回归测试文档，档位为重要，由用户批；用户 2026-11-24 批准本规格，原话「批准」。
 
 ## 起因

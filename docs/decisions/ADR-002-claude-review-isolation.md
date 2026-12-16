@@ -2,6 +2,8 @@
 
 简体中文 | [English](../en/decisions/ADR-002-claude-review-isolation.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：本 ADR 中的 `srt` / `launchd` 重隔离层已于 `v0.21.0` 撤除，Claude Code 审查已回归原版 CLI 原生只读边界（`--safe-mode` + 禁止写工具 + 进程组有界执行），并支持三后端（Codex / Claude Code / AGY）。以下保留历史设计全文。
+
 当前 Mac 本机进程机制见 [ADR-004](ADR-004-native-mac-review.md)；以下保存最初设计和之后 Linux 修订的背景，不推断旧支持声明。
 
 状态：Accepted（设计取舍；尚未实施或验收）。日期：2026-10-09。

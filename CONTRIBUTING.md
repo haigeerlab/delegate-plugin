@@ -47,7 +47,7 @@ claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 /bin/bash scripts/validate.sh
 ```
 
-总入口检查 JSON/Python/Bash 语法、可执行位、清单必填字段、判决器自检、已注册的 shell 产品套和 Python 回归套。v0.15.0 发布验证为 608 项 Python、53 项 shell 和 19 项 eval（v0.14.0 为 595 项，v0.13.2 为 589 项，v0.13.1 为 589 项，v0.13.0 为 587 项，v0.12.6 为 551 项，v0.12.5 为 551 项，v0.12.4 为 548 项，v0.12.3 为 512 项，v0.12.2 为 506 项，v0.12.1 为 471 项，v0.12.0 为 466 项，v0.11.0 为 432 项，v0.10.0 为 388 项，v0.9.0 为 354 项，v0.8.6 为 343 项，v0.8.5 为 333 项，v0.8.4 为 330 项，v0.8.3、v0.8.2、v0.8.1、v0.8.0 同为 328 项，v0.7.1 为 253 项，v0.7.0 为 247 项，v0.6.0 为 196 项，v0.5.3 为 173 项，v0.5.2 为 166 项，v0.5.1 为 162 项，v0.5.0 为 157 项 Python）；总入口包含 34 个循环注册的 Python 回归套、源码发现回归和隔离策略 policy-only 套，实际 OS/宿主/live 证据另列。v0.4.0 的 52 条产品断言和 17 个 Python 回归仅是历史基线；免费总入口不调用模型；doctor 的四个规则检查通过 run_doctor 显式使用本套受控 CLI、合成登录状态和临时日志，不继承外层安装/认证判据。[本轮实际验证](docs/verification/2026-10-08-f8-applied.md)在无外层 Codex 环境通过整个总套，且无 CLI/外层拒绝登录两种场景的探测套各 19 条通过。
+总入口检查 JSON/Python/Bash 语法、可执行位、清单必填字段、Skill frontmatter、Bash 3.2 兼容、判决器自检、已注册的 3 个 shell 产品套和 28 个循环注册的 Python 回归套，以及仓库脚本与清单一致性回归。v0.21.0 已通过 `scripts/validate.sh` 离线全量验证（历史基线：v0.15.0 为 608 项 Python、53 项 shell 和 19 项 eval；v0.14.0 为 595 项……v0.5.0 为 157 项 Python）；实际 OS/宿主/live 证据另列。v0.4.0 的 52 条产品断言和 17 个 Python 回归仅是历史基线；免费总入口不调用模型；doctor 的四个规则检查通过 run_doctor 显式使用本套受控 CLI、合成登录状态和临时日志，不继承外层安装/认证判据。[本轮实际验证](docs/verification/2026-10-08-f8-applied.md)在无外层 Codex 环境通过整个总套，且无 CLI/外层拒绝登录两种场景的探测套各 19 条通过。
 
 文件语法发现仅排除根目录 `.git` 和已忽略的本机私有 `.agent/acceptance` 验收产物，避免把 0600 安装备份当作可执行源码；不忽略其他 `.agent` 文件、相似目录名或产品源码。私有证据按相应批次另行核对，产品套全部保留。发现规则回归为 `python3 -B scripts/tests/test-validation-discovery.py`，使用隔离夹具，不调用模型。
 
@@ -90,7 +90,9 @@ eval 显式用 `--plugin-dir` 加载源码；退出 0=PASS、1=FAIL、2=NORUN。
 
 ## 发版
 
-发版准备由 `scripts/release-prepare.sh` 做到「只差你点头」：在本地新的发版分支上提交一次，不推送、不开 PR、不打标签、不动本机安装。合同见 [release-prepare 规格](spec/release-prepare.md)。
+> **现行发版入口（v0.21.0 起）**：插件发版已统一走 `autopilot solo-release`（由 `autopilot-hub` 统一编排版本递增、Tag、Release 与多宿主更新）。以下旧 `scripts/release-prepare.sh` 流程即将退役，仅作历史参考。
+
+发版准备旧由 `scripts/release-prepare.sh` 做到「只差你点头」：在本地新的发版分支上提交一次，不推送、不开 PR、不打标签、不动本机安装。合同见 [release-prepare 规格](spec/release-prepare.md)。
 
 **1. 先写待发行说明。** 平时每个改动在 `docs/releases/unreleased.md` 和英文页的「已归入……」那段之后追加内容。发版前这两份要有：
 

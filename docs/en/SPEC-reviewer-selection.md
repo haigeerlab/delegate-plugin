@@ -2,6 +2,8 @@
 
 [简体中文](../../spec/reviewer-selection.md) | English
 
+> **Status update (`v0.21.0`, PR `#105`/`#106`)**: Three vendors (`codex`/`openai`, `claude-code`/`anthropic`, `agy`/`google`) have been supported since `v0.15.0` (interface 1.9), and `v0.21.0` removed Claude `srt`/`launchd` preflight checks and `SessionStart` probing in favor of native CLI read-only preflight. Historical specification text is preserved below.
+
 Drafted 2026-11-24. Source and approvals as for [design-review-criteria](SPEC-design-review-criteria.md): ecosystem ledger S110 section 5 (second reviewer) and section 7 (delegate row); on 2026-11-24 the user confirmed the requirement and Q1-Q7, the capability-map insertion, the usage draft and this spec ("批准"). This spec doubles as the technical design and regression document, tier important. The Chinese page is the authoritative contract.
 
 ## Why

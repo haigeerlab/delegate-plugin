@@ -78,7 +78,7 @@ class InterfaceTests(unittest.TestCase):
 
     def test_resume_is_an_additive_minor_version(self):
         self.assertEqual(self.interface['interface'], '1.12')
-        # spec-guard reads these two fields; they must never change within major version 1.
+        # External consumers read these two command fields; they must never change within major version 1.
         self.assertEqual(self.interface['review']['command'], '/delegate:review')
         self.assertEqual(self.interface['doctor']['command'], '/delegate:doctor')
         self.assertEqual(self.interface['run']['resume'], {

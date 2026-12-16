@@ -2,6 +2,8 @@
 
 简体中文 | [English](../docs/en/SPEC-routing.md)
 
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：已精简常驻 Skill（保留 `delegate-routing`、`delegate-review`、`delegate-run`），移除 `SessionStart` 冷启动探测与 `--check`；支持 Codex / Claude Code / AGY 三后端互调。以下保留历史规格原文。
+
 
 取消每轮 UserPromptSubmit 自动路由提醒；Codex 基础可用缓存不代表宿主、委托意图或 Claude 可用。用户明确请求委托时，命令/skill 区分宿主与后端：默认 Codex，显式 Claude 仅固定范围只读审查；不自动选相反宿主、不混模型/参数、不 fallback，详情见 [claude-review](claude-review.md)。显式委托和写权限确认纪律保留，同一范围已有授权不重复确认。
 
