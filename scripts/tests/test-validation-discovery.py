@@ -42,7 +42,6 @@ class DiscoveryTests(unittest.TestCase):
         target = root / 'scripts/tests/test-validation-discovery.py'
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text('# prevent recursive fixture validation\n')
-        (root / 'scripts/tests/test-release-prepare.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-run-suites.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-local-paths.py').write_text('# fixture suite\n')
         (root / 'scripts/tests/test-manifests.py').write_text('# fixture suite\n')
