@@ -14,7 +14,7 @@ v0.21.0 起已撤除 `srt` / `launchd` 重隔离层、`run_check`（`--check`）
 
 主会话负责需求澄清、方案判断与最终验收。Codex 后端只接受 ChatGPT 登录，目的是减少主会话携带的过程上下文；实际使用哪个账号的额度取决于 Codex 登录账号，不保证节省总费用或总 token。
 
-仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.21.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.21.0) · [文档索引](docs/README.md)
+仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.21.1](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.21.1) · [文档索引](docs/README.md)
 
 ## 目录
 
@@ -276,7 +276,7 @@ claude plugin install delegate@delegate-marketplace
 claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 ```
 
-已注册同名 marketplace 时，应先检查现有来源；本地加载与远程安装是替代方式，不需要同时安装两份。发行源码由 `v0.21.0` 标签固定，`main` 会继续变化。
+已注册同名 marketplace 时，应先检查现有来源；本地加载与远程安装是替代方式，不需要同时安装两份。发行源码由 `v0.21.1` 标签固定，`main` 会继续变化。
 
 ### 卸载
 
@@ -334,7 +334,7 @@ doctor 会刷新临时缓存，不修改业务文件。它只做部分中文全�
 
 v0.21.0 已移除 `UserPromptSubmit` 与 `SessionStart` 冷启动后台探测，不再按每轮或启动会话自动探测；按需通过 `/delegate:doctor` 检查与刷新（Codex 基础检查缓存有效期 8 小时，绑定 CLI 路径、Codex home、插件根目录与版本；未来时间、旧格式、身份变化和坏文件都会失效；真正执行前总会重新检查登录）。
 
-阅读顺序和两种语言的对应页见[文档索引](docs/README.md)。设计见 [DESIGN.md](DESIGN.md)，模块职责见[能力图](spec/CAPABILITY-MAP.md)，精确合同见[通道](spec/channel.md)、[探测](spec/detection.md)和[路由](spec/routing.md)规格。发行变化见 [v0.21.0](docs/releases/v0.21.0.md)、[v0.20.0](docs/releases/v0.20.0.md)、[v0.19.0](docs/releases/v0.19.0.md)、[v0.18.0](docs/releases/v0.18.0.md)、[v0.17.0](docs/releases/v0.17.0.md)、[v0.16.0](docs/releases/v0.16.0.md)、[v0.15.0](docs/releases/v0.15.0.md)、[v0.14.0](docs/releases/v0.14.0.md)、[v0.13.2](docs/releases/v0.13.2.md)、[v0.13.1](docs/releases/v0.13.1.md)、[v0.13.0](docs/releases/v0.13.0.md)、[v0.12.6](docs/releases/v0.12.6.md)、[v0.12.5](docs/releases/v0.12.5.md)、[v0.12.4](docs/releases/v0.12.4.md)、[v0.12.3](docs/releases/v0.12.3.md)、[v0.12.2](docs/releases/v0.12.2.md)、[v0.12.1](docs/releases/v0.12.1.md)、[v0.12.0](docs/releases/v0.12.0.md)、[v0.11.0](docs/releases/v0.11.0.md)、[v0.10.0](docs/releases/v0.10.0.md)、[v0.9.0](docs/releases/v0.9.0.md)、[v0.8.6](docs/releases/v0.8.6.md)、[v0.8.5](docs/releases/v0.8.5.md)、[v0.8.4](docs/releases/v0.8.4.md)、[v0.8.3](docs/releases/v0.8.3.md)、[v0.8.2](docs/releases/v0.8.2.md)、[v0.8.1](docs/releases/v0.8.1.md)、[v0.8.0](docs/releases/v0.8.0.md)、[v0.7.1](docs/releases/v0.7.1.md)、[v0.7.0](docs/releases/v0.7.0.md)、[v0.6.0](docs/releases/v0.6.0.md)、[v0.5.3](docs/releases/v0.5.3.md)、[v0.5.2](docs/releases/v0.5.2.md)、[v0.5.1](docs/releases/v0.5.1.md) 与 [v0.5.0](docs/releases/v0.5.0.md)，后续修改见[未发布记录](docs/releases/unreleased.md)。
+阅读顺序和两种语言的对应页见[文档索引](docs/README.md)。设计见 [DESIGN.md](DESIGN.md)，模块职责见[能力图](spec/CAPABILITY-MAP.md)，精确合同见[通道](spec/channel.md)、[探测](spec/detection.md)和[路由](spec/routing.md)规格。发行变化见 [v0.21.1](docs/releases/v0.21.1.md)、[v0.21.0](docs/releases/v0.21.0.md)、[v0.20.0](docs/releases/v0.20.0.md)、[v0.19.0](docs/releases/v0.19.0.md)、[v0.18.0](docs/releases/v0.18.0.md)、[v0.17.0](docs/releases/v0.17.0.md)、[v0.16.0](docs/releases/v0.16.0.md)、[v0.15.0](docs/releases/v0.15.0.md)、[v0.14.0](docs/releases/v0.14.0.md)、[v0.13.2](docs/releases/v0.13.2.md)、[v0.13.1](docs/releases/v0.13.1.md)、[v0.13.0](docs/releases/v0.13.0.md)、[v0.12.6](docs/releases/v0.12.6.md)、[v0.12.5](docs/releases/v0.12.5.md)、[v0.12.4](docs/releases/v0.12.4.md)、[v0.12.3](docs/releases/v0.12.3.md)、[v0.12.2](docs/releases/v0.12.2.md)、[v0.12.1](docs/releases/v0.12.1.md)、[v0.12.0](docs/releases/v0.12.0.md)、[v0.11.0](docs/releases/v0.11.0.md)、[v0.10.0](docs/releases/v0.10.0.md)、[v0.9.0](docs/releases/v0.9.0.md)、[v0.8.6](docs/releases/v0.8.6.md)、[v0.8.5](docs/releases/v0.8.5.md)、[v0.8.4](docs/releases/v0.8.4.md)、[v0.8.3](docs/releases/v0.8.3.md)、[v0.8.2](docs/releases/v0.8.2.md)、[v0.8.1](docs/releases/v0.8.1.md)、[v0.8.0](docs/releases/v0.8.0.md)、[v0.7.1](docs/releases/v0.7.1.md)、[v0.7.0](docs/releases/v0.7.0.md)、[v0.6.0](docs/releases/v0.6.0.md)、[v0.5.3](docs/releases/v0.5.3.md)、[v0.5.2](docs/releases/v0.5.2.md)、[v0.5.1](docs/releases/v0.5.1.md) 与 [v0.5.0](docs/releases/v0.5.0.md)，后续修改见[未发布记录](docs/releases/unreleased.md)。
 
 ## 开发、贡献与反馈
 
@@ -346,7 +346,7 @@ v0.21.0 已移除 `UserPromptSubmit` 与 `SessionStart` 冷启动后台探测，
 /bin/bash scripts/validate.sh
 ```
 
-总入口包含语法、清单必填字段、Skill frontmatter、Bash 3.2 兼容、判决器自检、3 个 shell 产品套、28 个循环注册的 Python 回归套（其中 `reap-fake-endpoint` 在本机没有 codex 时跳过），以及仓库脚本与清单一致性回归。v0.21.0 已通过 `scripts/validate.sh` 离线全量验证与 `claude plugin validate`；实际 OS、宿主与真实模型证据另列，不计作离线通过。免费总验证不发起模型请求；doctor 规则测试已自行配置 CLI 桩、合成登录状态和临时日志，不再依赖外层 Codex 的安装或登录。[F8 实际修复验证](docs/verification/2026-10-08-f8-applied.md)包含无外层 CLI 和外层拒绝登录的结果。
+总入口包含语法、清单必填字段、Skill frontmatter、Bash 3.2 兼容、判决器自检、3 个 shell 产品套、28 个循环注册的 Python 回归套（其中 `reap-fake-endpoint` 在本机没有 codex 时跳过），以及仓库脚本与清单一致性回归。v0.21.1 已通过 `scripts/validate.sh` 离线全量验证与 `claude plugin validate`；实际 OS、宿主与真实模型证据另列，不计作离线通过。免费总验证不发起模型请求；doctor 规则测试已自行配置 CLI 桩、合成登录状态和临时日志，不再依赖外层 Codex 的安装或登录。[F8 实际修复验证](docs/verification/2026-10-08-f8-applied.md)包含无外层 CLI 和外层拒绝登录的结果。
 
 开发约定、单独测试入口、付费 live 验证和双语维护规则见 [贡献指南](CONTRIBUTING.md)。问题和建议统一通过 [GitHub Issues](https://github.com/haigeerlab/delegate-plugin/issues) 反馈，Bug 提交步骤见下节。
 

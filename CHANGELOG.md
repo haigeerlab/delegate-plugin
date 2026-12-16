@@ -7,6 +7,10 @@
 
 待发行的变更写在 [docs/releases/unreleased.md](docs/releases/unreleased.md)（英文 [docs/en/releases/unreleased.md](docs/en/releases/unreleased.md)），发版统一通过 `autopilot solo-release` 归档生成对应版本的发行说明。
 
+## [0.21.1] - 2026-12-16
+
+- 将 `delegate-routing` 下沉为 `references/routing.md` 并将常驻暴露 Skill 收敛至 2 个（PR `#109`），对齐三后端无重隔离双语文档（PR `#110`），退役旧版 `release_prepare` 脚本与夹具（PR `#111`），新增 `CONSTRAINTS.md`（PR `#112`）。见[中文说明](docs/releases/v0.21.1.md)、[English](docs/en/releases/v0.21.1.md)。
+
 ## [0.21.0] - 2026-12-16
 
 - 精简常驻 Skill 体积并移除 SessionStart 冷启动探测（PR `#105`），撤除重隔离层与 `run_check` 回归 CLI 原生只读边界（PR `#106`），升级 `autopilot-hub` 工作流钉刺（PR `#107`）。见[中文说明](docs/releases/v0.21.0.md)、[English](docs/en/releases/v0.21.0.md)。
@@ -155,7 +159,8 @@
 
 - 历史版本，远端没有对应标签。见[中文说明](docs/releases/v0.3.1.md)、[English](docs/en/releases/v0.3.1.md)。
 
-[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.1...HEAD
+[0.21.1]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.18.0...v0.19.0
