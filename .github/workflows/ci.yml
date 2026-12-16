@@ -22,8 +22,8 @@ permissions: {}
 jobs:
   test:
     name: test (${{ matrix.name }})
-    # Both rows run on macos-latest (the primary host environment);
-    # the lint job runs on ubuntu-24.04.
+    # Python 3.9 (macOS system baseline) and 3.13 run on ubuntu-24.04 to avoid macOS runner queues;
+    # Bash 3.2 compatibility is guarded statically in the lint job, and macOS execution is covered locally and on release.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -32,21 +32,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # C4: the macOS system Python users actually run (3.9), and a current one.
-          - {name: macos-system, os: macos-latest, python: ""}
-          - {name: "3.13", os: macos-latest, python: "3.13"}
+          # C4: Python 3.9 (macOS system baseline) and a current version.
+          - {name: "3.9", os: ubuntu-24.04, python: "3.9"}
+          - {name: "3.13", os: ubuntu-24.04, python: "3.13"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: matrix.python != ''
         with:
           python-version: ${{ matrix.python }}
       - name: Full checks (C2)
         run: |
-          # On the macOS job put the system /usr/bin/python3 (3.9) first, so validate.sh runs what users run.
-          if [ -z "${{ matrix.python }}" ]; then export PATH="/usr/bin:${PATH}"; fi
           python3 --version
           python3 -c 'import sys; assert sys.version_info >= (3, 9), sys.version'
           PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh
