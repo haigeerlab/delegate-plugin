@@ -7,6 +7,10 @@
 
 待发行的变更写在 [docs/releases/unreleased.md](docs/releases/unreleased.md)（英文 [docs/en/releases/unreleased.md](docs/en/releases/unreleased.md)），发版统一通过 `autopilot solo-release` 归档生成对应版本的发行说明。
 
+## [0.22.0] - 2026-12-17
+
+- `/delegate:run` 可续跑会话新增终端接管命令 `resumeCommand` 并将 `interface.json` 升至 `1.13`（PR `#120`），瘦身双语 README 并下沉用户手册（PR `#119`），迁移 CI 矩阵至 `ubuntu-24.04`（PR `#116`）并升级 `autopilot-hub` 钉刺至 `bc9a489`（PR `#121`）。见[中文说明](docs/releases/v0.22.0.md)、[English](docs/en/releases/v0.22.0.md)。
+
 ## [0.21.2] - 2026-12-16
 
 - 在 `delivery-v2` 交付终检判据补齐「审查允许交白卷（Zero-Finding Is Valid）」条款并同步双语文档与单元测试（PR `#114`）。见[中文说明](docs/releases/v0.21.2.md)、[English](docs/en/releases/v0.21.2.md)。
@@ -163,7 +167,8 @@
 
 - 历史版本，远端没有对应标签。见[中文说明](docs/releases/v0.3.1.md)、[English](docs/en/releases/v0.3.1.md)。
 
-[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.2...HEAD
+[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.20.0...v0.21.0
