@@ -3,6 +3,7 @@
 
 delegate only reads this file; it never creates or changes it, nor any host configuration.
 """
+import errno
 import json
 import os
 from pathlib import Path
@@ -75,6 +76,8 @@ def _read(path):
     except OSError as error:
         if os.path.islink(str(path)) or os.path.isdir(str(path)):
             raise ConfigError('not_regular_file') from None
+        if error.errno == errno.EPERM:
+            raise ConfigError('operation_not_permitted') from error
         raise ConfigError('unreadable') from error
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):

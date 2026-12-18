@@ -34,7 +34,7 @@
 ### 自动接管：分流与复审（v0.10.0+）
 
 供自动返工调用方使用（详参 [auto-takeover-review.md](../spec/usage/auto-takeover-review.md)）：
-1. **第一轮审查并分流**：运行 `/delegate:review --backend auto --author-host <主开发> --base <基准> --head <头> "<任务与验收标准>"` 保存 `round1.report.json`。仅当 `execution_status=completed` 且有结论时向下看；`severity` 为 `blocking`（及缺失或未知值）须返工，判据见 [review-severity](../spec/review-severity.md)。
+1. **第一轮审查并分流**：运行 `/delegate:review --backend auto --author-host <主开发> --base <基准> --head <头> "<任务与验收标准>"` 保存 `round1.report.json`（调用方若需避免大报告灌入会话上下文，可追加 `--summary-only` 仅收 `<=3 KiB` 摘要并通过 `report_path` 按需读取全量文件）。仅当 `execution_status=completed` 且有结论时向下看；`severity` 为 `blocking`（及缺失或未知值）须返工，判据见 [review-severity](../spec/review-severity.md)。
 2. **返工后复审**：使用同一 `--base`、新的 `--head` 并传入 `--previous-report round1.report.json`。上一轮阻断逐条进 `recheck.items` 标 `resolved` 或 `unresolved`，`findings` 仅放新问题；须同时核对 `recheck.previous_fingerprint` 与本轮 `scope.fingerprint` 一致。合同见 [review-recheck](../spec/review-recheck.md)。
 
 ## 写模式与 Codex 项目信任防污染

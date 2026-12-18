@@ -38,7 +38,7 @@
   ```
 
   `schema` 必填且等于 `delegate.config/v1`；`defaults` 必填；每个后端和每个字段都可省略，省略即该项走宿主默认。`effort` 取值同 `--effort`（`none|minimal|low|medium|high|xhigh`）。文件须是普通文件（不跟随软链接）、不超过 64 KiB、UTF-8。文件不存在 = 没有配置，不算错误。
-- **E3 错误输出。** 配置错误只打一行到 stderr：`delegate: invalid config <路径>: <固定原因码>[ at <字段路径>]`，字段路径指到出错的键（例如 `defaults.claude-code.effort`），整份文件的问题（读不了、不是 JSON 等）不带；只写键名，不写值。这一行以 `delegate: invalid config` 开头，和参数错误、执行器故障区分得开，module-crew、autopilot 等调用方可以原样转给用户（ecosystem-lead #23282 提醒）。原因码取 `unreadable`、`not_regular_file`、`too_large`、`invalid_json`、`invalid_schema`、`unknown_key`、`invalid_model`、`model_belongs_to_other_backend`、`invalid_effort`、`effort_not_supported`；不回显文件内容。
+- **E3 错误输出。** 配置错误只打一行到 stderr：`delegate: invalid config <路径>: <固定原因码>[ at <字段路径>]`，字段路径指到出错的键（例如 `defaults.claude-code.effort`），整份文件的问题（读不了、不是 JSON 等）不带；只写键名，不写值。这一行以 `delegate: invalid config` 开头，和参数错误、执行器故障区分得开，module-crew、autopilot 等调用方可以原样转给用户（ecosystem-lead #23282 提醒）。原因码取 `operation_not_permitted`（`EPERM`，常见于宿主沙箱禁止读取 `~/.config/delegate/config.json`）、`unreadable`、`not_regular_file`、`too_large`、`invalid_json`、`invalid_schema`、`unknown_key`、`invalid_model`、`model_belongs_to_other_backend`、`invalid_effort`、`effort_not_supported`；不回显文件内容。
 - **E10 两个宿主读同一份配置。** 配置只按 P1 的路径找，不看是哪个宿主调用：在 Codex 里调 `--backend claude-code` 审查，和在 Claude Code 里调一样读这份配置（用户原话「在 Codex 里需要 Claude Code 配合审查时用 Opus 5.5」，ecosystem-lead #23282 提醒）。
 - **E4 报告字段。** 审查报告顶层新增 `model_source`（取值见 E1，审查没有续跑所以不出现 `resumed`），列入 v1 稳定字段。`requested_model` 改为「delegate 这次传给后端的模型」（点名或配置给的值；宿主默认时为 `null`），仍属诊断字段；`observed_models` 不变。报告不加推理强度字段（审查报告现在本来就没有）。
 - **E5 结果文件字段。** run 结果文件新增 `modelSource`、`effortSource`（取值见 E1），`model`、`effort` 含义改为「delegate 这次传给 Codex 的值」（宿主默认时仍为 `null`，与今天相同）。结果文件 `schema` 仍为 `1`。

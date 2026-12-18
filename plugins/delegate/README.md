@@ -21,7 +21,7 @@ claude plugin install delegate@delegate-marketplace
 
 | 命令 | 作用 | 是否调用后端模型 |
 |---|---|---|
-| `/delegate:review` | 对 `--paths`、`--base`、`--changes` 或 `--context` 指定的范围做只读审查，后端 `codex`、`claude-code`、`agy` 或 `auto` | 是；`--dry-run` 除外 |
+| `/delegate:review` | 对 `--paths`、`--base`、`--changes` 或 `--context` 指定的范围做只读审查，后端 `codex`、`claude-code`、`agy` 或 `auto`；加 `--summary-only` 仅向 stdout 输出 `<=3 KiB` 摘要 JSON（完整报告仍落盘 `.report.json`） | 是；`--dry-run` 除外 |
 | `/delegate:run` | 把已确认的任务交给 Codex 或 AGY（`--backend codex\|agy`）；默认只读，用户明确授权后加 `--write` 才写文件 | 是 |
 | `/delegate:doctor [--backend codex\|claude-code\|agy]` | 检查所选后端的本地条件 | 否 |
 | `/delegate:help` | 显示参数、退出码与迁移说明 | 否 |

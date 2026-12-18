@@ -34,7 +34,7 @@ Direct CLI invocation examples:
 ### Automatic takeover: triage and re-review (v0.10.0+)
 
 For automated rework loops (see [usage draft](../../spec/usage/auto-takeover-review.md)):
-1. **First review & triage**: Run `/delegate:review --backend auto --author-host <author> --base <base> --head <head> "<task & criteria>"` and save `round1.report.json`. Proceed only when `execution_status=completed` with a conclusion; findings with `severity: blocking` (or missing/unknown) trigger rework per [SPEC-review-severity](SPEC-review-severity.md).
+1. **First review & triage**: Run `/delegate:review --backend auto --author-host <author> --base <base> --head <head> "<task & criteria>"` and save `round1.report.json` (callers may add `--summary-only` to keep stdout `<=3 KiB` and read the full file via `report_path` on demand). Proceed only when `execution_status=completed` with a conclusion; findings with `severity: blocking` (or missing/unknown) trigger rework per [SPEC-review-severity](SPEC-review-severity.md).
 2. **Re-review after rework**: Keep the same `--base`, pass the new `--head`, and attach `--previous-report round1.report.json`. Previous blocking findings move into `recheck.items` (`resolved` / `unresolved`) while `findings` holds new issues only; always verify `recheck.previous_fingerprint` matches the current `scope.fingerprint` per [SPEC-review-recheck](SPEC-review-recheck.md).
 
 ## Write mode without persisting Codex project trust

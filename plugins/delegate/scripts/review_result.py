@@ -294,5 +294,64 @@ def claude_report(stream, execution, context, *, requested_model=None):
     return report
 
 
+SUMMARY_MAX_BYTES = 3072
+
+
+def _truncate_text(text, limit):
+    value = str(text or '').strip()
+    if len(value) <= limit:
+        return value
+    return value[: max(0, limit - 1)].rstrip() + '…'
+
+
 def render(report):
     return json.dumps(report, ensure_ascii=False, indent=2) + '\n'
+
+
+def render_summary(report, report_path=None):
+    """Render a bounded <=3 KiB summary JSON for caller context hygiene while keeping full report on disk."""
+    findings = report.get('findings') or []
+    blocking_count = sum(1 for item in findings if isinstance(item, dict) and item.get('severity') == 'blocking')
+    suggestion_count = sum(1 for item in findings if isinstance(item, dict) and item.get('severity') == 'suggestion')
+    other_count = len(findings) - blocking_count - suggestion_count
+    blocking_items = [
+        {
+            'severity': item.get('severity'),
+            'file': item.get('file'),
+            'line': item.get('line'),
+            'title': _truncate_text(item.get('title'), 120),
+            'impact': _truncate_text(item.get('impact'), 160),
+        }
+        for item in findings
+        if isinstance(item, dict) and item.get('severity') == 'blocking'
+    ]
+    summary = {
+        'schema_version': report.get('schema_version', 1),
+        'summary_only': True,
+    }
+    for field in ('execution_status', 'review_outcome', 'backend', 'requested_model', 'criteria'):
+        summary[field] = report.get(field)
+    summary['counts'] = {
+        'blocking': blocking_count,
+        'suggestion': suggestion_count,
+        'other': other_count,
+        'total': len(findings),
+    }
+    summary['diagnostics'] = list(report.get('diagnostics') or [])
+    summary['blocking_findings'] = blocking_items
+    if report_path:
+        summary['report_path'] = report_path
+    rendered = render(summary)
+    omitted = 0
+    while len(rendered.encode('utf-8')) > SUMMARY_MAX_BYTES and summary['blocking_findings']:
+        summary['blocking_findings'].pop()
+        omitted += 1
+        summary['truncated'] = True
+        summary['omitted_blocking'] = omitted
+        rendered = render(summary)
+    if len(rendered.encode('utf-8')) > SUMMARY_MAX_BYTES:
+        summary['truncated'] = True
+        if len(summary['diagnostics']) > 5:
+            summary['diagnostics'] = summary['diagnostics'][:5]
+        rendered = json.dumps(summary, ensure_ascii=False, separators=(',', ':')) + '\n'
+    return rendered

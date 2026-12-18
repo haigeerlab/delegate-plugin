@@ -866,6 +866,82 @@ class DecisionsCLITests(unittest.TestCase):
         self.assertEqual(report['execution_status'], 'conditions_missing')
         self.assertEqual(report['decisions'], {'sha256': sha, 'count': 1})
 
+    def test_summary_only_keeps_stdout_bounded_while_preserving_full_report(self):
+        import contextlib
+        import io
+        import os
+        from unittest import mock
+        import delegate_cli
+        import review_native
+        from review_result import SUMMARY_MAX_BYTES, base_report, render_summary
+
+        def fake(args, context):
+            report = base_report('claude-code', {'execution_status': 'completed', 'cleanup': 'confirmed'},
+                                 context, args.model)
+            report['findings'] = [
+                {
+                    'title': f'Blocking issue #{i}: ' + ('x' * 140),
+                    'file': 'src/a.py',
+                    'line': 1,
+                    'trigger': 'always',
+                    'impact': 'High impact ' + ('y' * 180),
+                    'evidence': 'evidence',
+                    'suggestion': 'fix it',
+                    'unverified': [],
+                    'severity': 'blocking',
+                }
+                for i in range(18)
+            ] + [
+                {
+                    'title': 'Minor suggestion',
+                    'file': 'src/a.py',
+                    'line': 1,
+                    'trigger': 'rare',
+                    'impact': 'low',
+                    'evidence': 'evidence',
+                    'suggestion': 'optional',
+                    'unverified': [],
+                    'severity': 'suggestion',
+                }
+            ]
+            report['review_outcome'] = 'findings'
+            return report, 0
+
+        artifact_path = str(self.root / 'saved.report.json')
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(review_native, 'native_review', fake), \
+                mock.patch('review_execution.save_artifacts', return_value={'report': artifact_path}), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            status = delegate_cli.main([
+                'review', '--backend', 'claude-code', '--summary-only',
+                '--repo', str(self.repo), '--paths', 'src/a.py', 'fixture',
+            ])
+        self.assertEqual(status, 0, stderr.getvalue())
+        raw_out = stdout.getvalue()
+        self.assertLessEqual(len(raw_out.encode('utf-8')), SUMMARY_MAX_BYTES)
+        payload = json.loads(raw_out)
+        self.assertTrue(payload['summary_only'])
+        self.assertTrue(payload['truncated'])
+        self.assertGreater(payload['omitted_blocking'], 0)
+        self.assertEqual(payload['counts'], {'blocking': 18, 'suggestion': 1, 'other': 0, 'total': 19})
+        self.assertEqual(payload['report_path'], artifact_path)
+
+        # Compact single-finding summary stays untruncated and valid.
+        small_report = {
+            'schema_version': 1,
+            'execution_status': 'completed',
+            'review_outcome': 'findings',
+            'backend': 'codex',
+            'requested_model': 'gpt-6.2-sol',
+            'criteria': 'default',
+            'diagnostics': [],
+            'findings': [{'severity': 'blocking', 'file': 'a.py', 'line': 3, 'title': 'Bug', 'impact': 'Crash'}],
+        }
+        small_json = json.loads(render_summary(small_report, artifact_path))
+        self.assertNotIn('truncated', small_json)
+        self.assertEqual(len(small_json['blocking_findings']), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
