@@ -26,6 +26,7 @@ review 范围：--paths <仓库相对路径>（可重复），--module <名称>�
              --include-untracked 仅用于 working-tree；--dry-run 只预览，不调用模型。
              --previous-report <上一轮报告 JSON> 复审时对照上一轮的阻断发现（三个后端都支持）。
              --decisions-file <已决取舍 JSON> 透传作者已拍板的取舍/驳回记录（三个后端都支持）。
+             --summary-only 仅在 stdout 输出 <=3 KiB 摘要 JSON（完整报告仍落盘 .report.json）。
 paths/module 默认读取 HEAD，工作区版本须显式 --changes；context 与快捷范围选项互斥。
 Codex / AGY review 直接附带已校验文件内容，序列化输入上限 1 MiB；超限不启动模型。
 能力（下方 --review-context 是旧 CLI 名称；review 使用 --context 或范围快捷参数）：
@@ -36,7 +37,7 @@ def review_arguments(options):
     bounded = options[:options.index('--')] if '--' in options else options
     for flag in ('--backend', '--model', '--effort', '--max-turns', '--max-budget-usd',
                  '--context', '--repo', '--base', '--head', '--changes', '--module', '--dry-run', '--include-untracked',
-                 '--previous-report', '--decisions-file', '--profile', '--author-host'):
+                 '--previous-report', '--decisions-file', '--profile', '--author-host', '--summary-only'):
         if sum(value == flag or value.startswith(flag + '=') for value in bounded) > 1:
             raise backend.ArgumentError('duplicate option: ' + flag)
     parser = backend.Parser(add_help=False, allow_abbrev=False)
@@ -50,6 +51,7 @@ def review_arguments(options):
     parser.add_argument('--profile', choices=('default', 'design', 'delivery'), default='default')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--include-untracked', action='store_true')
+    parser.add_argument('--summary-only', action='store_true')
     parser.add_argument('task', nargs='?', default='只读审查指定范围，报告有证据的问题、未审范围及未验证内容。')
     args = parser.parse_args(options)
     if any(getattr(args, name) == '' for name in ('model', 'effort', 'max_turns', 'max_budget_usd',
@@ -128,10 +130,10 @@ def scope_document(args):
 
 def unreviewed(args, context, problems):
     """No reviewer is usable: a fixed-shape report, not an error (spec/reviewer-selection.md P3)."""
-    from review_result import base_report, render
+    from review_result import base_report, render, render_summary
     report = base_report(None, {'execution_status': 'conditions_missing', 'backend_started': False,
         'cleanup': 'confirmed', 'diagnostics': ['no_reviewer_available'] + problems}, context, None)
-    print(render(report), end='')
+    print(render_summary(report) if context.get('summary_only') else render(report), end='')
     return 127
 
 
@@ -140,6 +142,8 @@ def review(options, defaults=None):
     context = None
     try:
         context = capture(args.context) if args.context else capture_document(scope_document(args))
+        if args.summary_only:
+            context['summary_only'] = True
         if args.profile in ('design', 'delivery'):
             context['profile'] = args.profile
         if args.previous_report is not None:

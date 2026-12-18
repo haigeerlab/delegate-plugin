@@ -183,7 +183,7 @@ def main(arguments=None, *, review_context=None, defaults=None):
     if args.review_context is not None:
         from review_context import ContextError, capture
         from review_execution import codex_review, save_artifacts
-        from review_result import CLAUDE_LOGIN_REFRESH_HINT, base_report, render
+        from review_result import CLAUDE_LOGIN_REFRESH_HINT, base_report, render, render_summary
         try:
             context = capture(args.review_context) if review_context is None else review_context
             context['model_source'] = model_source
@@ -204,6 +204,7 @@ def main(arguments=None, *, review_context=None, defaults=None):
             report = base_report(args.backend, {'execution_status': 'conditions_missing',
                 'backend_started': False, 'cleanup': 'confirmed', 'diagnostics': [diagnostic]}, context, args.model)
             status = 127
+        artifacts = None
         try:
             artifacts = save_artifacts(report, context)
             print('delegate: artifacts=' + artifacts['report'], file=sys.stderr)
@@ -220,7 +221,10 @@ def main(arguments=None, *, review_context=None, defaults=None):
               + ' reviewed=' + str(len(report['reviewed'])) + '/' + str(len(context['files']))
               + ' unreviewed=' + str(len(report['unreviewed']))
               + ' usage=' + ('reported' if 'usage' in report else 'unknown'), file=sys.stderr)
-        print(render(report), end='')
+        if context.get('summary_only'):
+            print(render_summary(report, artifacts['report'] if artifacts else None), end='')
+        else:
+            print(render(report), end='')
         if 'claude_login_refresh_required' in report['diagnostics']:
             print(CLAUDE_LOGIN_REFRESH_HINT, file=sys.stderr)
         return status

@@ -21,7 +21,7 @@ After installing, open a new session or run `/reload-plugins`. To update, run `c
 
 | Command | Purpose | Calls a backend model |
 |---|---|---|
-| `/delegate:review` | Read-only review of the scope given by `--paths`, `--base`, `--changes`, or `--context`, on `codex`, `claude-code`, `agy`, or `auto` | Yes, except with `--dry-run` |
+| `/delegate:review` | Read-only review of the scope given by `--paths`, `--base`, `--changes`, or `--context`, on `codex`, `claude-code`, `agy`, or `auto`; pass `--summary-only` to print a `<=3 KiB` stdout summary JSON while still saving the full `.report.json` | Yes, except with `--dry-run` |
 | `/delegate:run` | Sends a confirmed task to Codex or AGY (`--backend codex\|agy`); read-only by default, writes files only with `--write` after explicit user authorization | Yes |
 | `/delegate:doctor [--backend codex\|claude-code\|agy]` | Checks local prerequisites for the chosen backend | No |
 | `/delegate:help` | Shows options, exit statuses, and migration notes | No |

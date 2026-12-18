@@ -180,6 +180,15 @@ class LoadTests(unittest.TestCase):
         finally:
             self.path.chmod(0o600)
 
+    def test_eperm_reports_operation_not_permitted(self):
+        import errno
+        from unittest import mock
+
+        self.write({'schema': 'delegate.config/v1', 'defaults': {}})
+        with mock.patch.object(delegate_defaults.os, 'open',
+                               side_effect=PermissionError(errno.EPERM, 'Operation not permitted')):
+            self.assertEqual(self.failure().code, 'operation_not_permitted')
+
     def test_values_are_never_echoed(self):
         secret = 'sk-do-not-print'
         self.write({'schema': 'delegate.config/v1', 'defaults': {'codex': {'model': secret + ' x'}}})
