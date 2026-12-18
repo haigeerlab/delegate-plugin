@@ -51,7 +51,7 @@ When Codex enters an untrusted repository under `workspace-write`, it normally a
   claude plugin install delegate@delegate-marketplace
   ```
   Local installs still copy into the host cache; inspect `installPath` and start a new session or `/reload-plugins` after edits.
-- **Explicit source loading**: `claude --plugin-dir /path/to/delegate-plugin/plugins/delegate` (use instead of remote install, not alongside it). Tag `v0.22.0` fixes release source while `main` continues evolving.
+- **Explicit source loading**: `claude --plugin-dir /path/to/delegate-plugin/plugins/delegate` (use instead of remote install, not alongside it). Tag `v0.22.1` fixes release source while `main` continues evolving.
 
 ## Troubleshooting & exit statuses
 

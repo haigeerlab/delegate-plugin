@@ -51,7 +51,7 @@ Codex 在 `workspace-write` 沙箱第一次进入未登记信任的仓库时，�
   claude plugin install delegate@delegate-marketplace
   ```
   本地验证安装通常使用缓存副本，改源码后须更新并核对 `installPath` 再开新会话或 `/reload-plugins`。
-- **开发调试显式加载源码**：`claude --plugin-dir /path/to/delegate-plugin/plugins/delegate`（与远程安装二选一即可）。发行源码由 `v0.22.0` 标签固定，`main` 持续演进。
+- **开发调试显式加载源码**：`claude --plugin-dir /path/to/delegate-plugin/plugins/delegate`（与远程安装二选一即可）。发行源码由 `v0.22.1` 标签固定，`main` 持续演进。
 
 ## 故障排查与退出码
 
