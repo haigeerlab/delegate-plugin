@@ -1,5 +1,14 @@
 {
   "version": 1,
-  "workflow": "lite",
-  "takeover": "autopilot"
+  "takeover": "merge",
+  "takeoverNarrowed": {
+    "project": {
+      "from": "autopilot",
+      "to": "merge",
+      "source": "autopilot",
+      "reason": "降级 #117：autopilot 合并后 main 的主 CI 变红",
+      "at": "2026-12-16T12:49:05Z"
+    }
+  },
+  "workflow": "lite"
 }
