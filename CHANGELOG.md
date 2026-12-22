@@ -7,6 +7,10 @@
 
 待发行的变更写在 [docs/releases/unreleased.md](docs/releases/unreleased.md)（英文 [docs/en/releases/unreleased.md](docs/en/releases/unreleased.md)），发版统一通过 `autopilot solo-release` 归档生成对应版本的发行说明。
 
+## [0.24.0] - 2026-12-22
+
+- 新增用户级按宿主映射 `review_backend_by_host`（接口 1.15），支持配合 `--author-host` 实现精准双向异厂商审查默认值。见[中文说明](docs/releases/v0.24.0.md)、[English](docs/en/releases/v0.24.0.md)。
+
 ## [0.23.0] - 2026-12-22
 
 - 新增用户级 `review_backend`（接口 1.14），三宿主可以共享 AGY 审查默认值；显式后端优先，既有未配置行为兼容。见[中文说明](docs/releases/v0.23.0.md)、[English](docs/en/releases/v0.23.0.md)。
@@ -179,7 +183,8 @@
 
 - 历史版本，远端没有对应标签。见[中文说明](docs/releases/v0.3.1.md)、[English](docs/en/releases/v0.3.1.md)。
 
-[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.2...v0.23.0
 [0.22.2]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.0...v0.22.1

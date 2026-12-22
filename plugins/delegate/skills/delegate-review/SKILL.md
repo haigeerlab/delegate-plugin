@@ -14,7 +14,7 @@ DELEGATE_ROOT="${PLUGIN_ROOT:-}"
 /bin/bash "${DELEGATE_ROOT}/scripts/delegate-exec.sh" review [选项] -- "<任务>"
 ```
 
-- 必看参数：`--backend codex|claude-code|agy|auto`（`auto` 配 `--author-host`）；用户未点名时省略该参数，使用用户级 `review_backend`，失败不自动换后端；范围选 `--paths`/`--module`/`--changes`/`--base` 或 `--context`（缺范围不扫全仓）。
+- 必看参数：`--backend codex|claude-code|agy|auto`（`auto` 配 `--author-host`）；用户未点名时省略 `--backend`，可配 `--author-host` 读取 `review_backend_by_host` / `review_backend`，失败不自动换后端；范围选 `--paths`/`--module`/`--changes`/`--base` 或 `--context`（缺范围不扫全仓）。
 - 退出 0 不等于无缺陷，须核对 `execution_status`、`review_outcome` 与证据；命令超时 ≥600s。
 - 细则与三后端约束见 `${DELEGATE_ROOT}/references/review.md`；帮助与体检入口见 `${DELEGATE_ROOT}/references/doctor-and-help.md`。
 - 绝不自动派，仅在用户直接请求或明确确认后调用；分流边界见 `${DELEGATE_ROOT}/references/routing.md`。

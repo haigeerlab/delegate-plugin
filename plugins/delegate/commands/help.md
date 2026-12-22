@@ -27,7 +27,7 @@ allowed-tools: Bash
 
 **入口**
 - `/delegate:review`：`codex`/`claude-code`/`agy`/`auto` 只读审查，拒绝 `--write`；`/delegate:run`：`codex` 与 `agy` 通用执行，拒绝 `--backend claude-code`；`/delegate:doctor`：无模型体检；`/delegate:help`。
-- review 默认采用用户配置 `review_backend`（未配置为 `codex`），run 默认 `codex`，与主会话宿主无关；模型用 `--model`；不自动换宿主或 fallback，参数不混传。
+- review 默认按用户配置 `review_backend_by_host`（配合 `--author-host`）或 `review_backend`（未配置为 `codex`），run 默认 `codex`，与主会话宿主无关；模型用 `--model`；不自动换宿主或 fallback，参数不混传。
 
 **review 范围**
 - 路径以仓库根为准，`--repo` 指定工作区；`paths`/`module` 默认读 `HEAD`，工作区须明确 `changes`，只有 `working-tree` 可含 `untracked`。

@@ -96,7 +96,7 @@ def _read(path):
 
 
 def load(path):
-    """Return backend model/effort defaults and optional review_backend; {} when absent."""
+    """Return backend model/effort defaults and optional review backend settings; {} when absent."""
     data = _read(path)
     if data is None:
         return {}
@@ -108,7 +108,7 @@ def load(path):
         raise ConfigError('invalid_json') from None
     if not isinstance(document, dict):
         raise ConfigError('invalid_schema')
-    _unknown(document, ('schema', 'defaults', 'review_backend'), '')
+    _unknown(document, ('schema', 'defaults', 'review_backend', 'review_backend_by_host'), '')
     if document.get('schema') != SCHEMA:
         raise ConfigError('invalid_schema', 'schema')
     defaults = document.get('defaults')
@@ -121,6 +121,18 @@ def load(path):
         if not isinstance(preferred, str) or preferred not in FIELDS:
             raise ConfigError('invalid_schema', 'review_backend')
         config['review_backend'] = preferred
+    if 'review_backend_by_host' in document:
+        mapping = document['review_backend_by_host']
+        if not isinstance(mapping, dict):
+            raise ConfigError('invalid_schema', 'review_backend_by_host')
+        _unknown(mapping, tuple(FIELDS), 'review_backend_by_host')
+        validated = {}
+        for host, preferred in mapping.items():
+            if not isinstance(preferred, str) or preferred not in FIELDS:
+                raise ConfigError('invalid_schema', 'review_backend_by_host.' + host)
+            validated[host] = preferred
+        if validated:
+            config['review_backend_by_host'] = validated
     for backend in FIELDS:
         if backend not in defaults:
             continue
@@ -148,8 +160,12 @@ def load(path):
     return config
 
 
-def review_backend(config):
+def review_backend(config, author_host=None):
     """Default only for review when no backend was explicitly selected."""
+    if author_host:
+        by_host = config.get('review_backend_by_host') or {}
+        if author_host in by_host:
+            return by_host[author_host]
     return config.get('review_backend', 'codex')
 
 

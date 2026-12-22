@@ -96,6 +96,11 @@ To stop naming a model every time, write per-backend defaults in `~/.config/dele
 {
   "schema": "delegate.config/v1",
   "review_backend": "agy",
+  "review_backend_by_host": {
+    "agy": "codex",
+    "codex": "agy",
+    "claude-code": "agy"
+  },
   "defaults": {
     "codex": {"model": "gpt-6.2-sol", "effort": "high"},
     "claude-code": {"model": "claude-opus-5-5"},
@@ -104,7 +109,7 @@ To stop naming a model every time, write per-backend defaults in `~/.config/dele
 }
 ```
 
-- Optional `review_backend` selects a default read-only review backend (`codex`, `claude-code`, `agy`); an explicit `--backend` takes precedence. Run and explicit `auto` retain their behavior.
+- Optional `review_backend` selects a default read-only review backend (`codex`, `claude-code`, `agy`); optional `review_backend_by_host` maps `--author-host` to a target backend (keys and values in `codex`, `claude-code`, `agy`). Precedence: explicit `--backend` > `review_backend_by_host[--author-host]` > `review_backend` > `codex`. Run and explicit `auto` retain their behavior.
 - Precedence: an explicit `--model`/`--effort` > this file > host default (nothing passed; Codex or Claude follows its own configuration). Model and effort are resolved separately.
 - `--backend auto` uses the defaults of whichever backend it picks; `--resume` and `--continue` keep the model and effort recorded for the original session and take no values from this file, but the file is still checked: when it is invalid a resume exits 64 too.
 - Every backend and field is optional; `claude-code` does not support `effort`. Extra keys, misspelt names, invalid model names or effort values are configuration errors: **when the file exists but is wrong, every review and run exits 64** with a single stderr line `delegate: invalid config <path>: <code>[ at <key>]`, never echoing the contents. Fix or delete the file to recover; a missing file is not an error.
@@ -149,7 +154,7 @@ For other plugins to integrate by version without reading this plugin's internal
 | `limitations` | Limitation statements |
 
 Other fields are diagnostics and may change. A review has a conclusion only when `execution_status=completed` and `review_outcome` is `findings` or `no_findings_in_scope`; `no_findings_in_scope` does not mean there are no defects. A report is a third-party opinion, not user approval; cite it with delegate, the backend and the fingerprint. When recomputing `scope.fingerprint`: it only proves the patch the review saw is these changes of `paths` from `from` to `to`; compare the PR's changed files with `paths` yourself to rule out files the review did not see; a matching fingerprint does not mean a conclusion, let alone approval to merge; treat an unknown `algorithm` as "cannot recompute". When reading `severity`: treat a missing field (reports from 0.9.0 and earlier) or an unknown value as `blocking`; read it only when the review has a conclusion; a blocking finding with a non-empty `unverified` is one the reviewer could not confirm and labelled strictly per the criteria; severity is the model's judgment, and no blocking findings does not mean the change may be merged. On a re-review, this round's blocking set = `unresolved` entries in `recheck.items` + `findings` treated as `blocking`, read only when the review has a conclusion; to check that the re-review covered the fixed patch, compare `recheck.previous_fingerprint` with this round's `scope.fingerprint`; a snapshot recheck has no patch and the same fingerprint every round, so compare the sha256 values in both reports' `scope.files` instead.
-- **Default model and review backend (since interface 1.8; review backend added in 1.14)**: top-level `defaults` declares the configuration location, `delegate.config/v1` and the source values; interface 1.14 adds `defaults.reviewBackendKey` declaring the optional `review_backend` configuration key; the review report gains the stable field `model_source` and the result file gains `modelSource` and `effortSource`. `requested_model` now means the model delegate actually passed to the backend (explicit or configured; `null` for the host default). See "Default model configuration" above and the [spec (in Chinese)](../../spec/default-model.md).
+- **Default model and review backend (since interface 1.8; review backend in 1.14; per-host mapping in 1.15)**: top-level `defaults` declares the configuration location, `delegate.config/v1` and the source values; interface 1.14 adds `defaults.reviewBackendKey` declaring the optional `review_backend` key; interface 1.15 adds `defaults.reviewBackendByHostKey` declaring the optional `review_backend_by_host` key; the review report gains the stable field `model_source` and the result file gains `modelSource` and `effortSource`. `requested_model` now means the model delegate actually passed to the backend (explicit or configured; `null` for the host default). See "Default model configuration" above and the [spec (in Chinese)](../../spec/default-model.md).
 
 ## Feedback and license
 

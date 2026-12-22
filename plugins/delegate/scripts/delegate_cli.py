@@ -32,7 +32,7 @@ def scope_file_warning(context):
 HELP = '''用法：delegate-exec.sh review|run [选项] [--] [任务]
        delegate-exec.sh doctor [--backend codex|claude-code|agy] | --reviewers [--json]
 doctor：无模型接入体检，与 /delegate:doctor 相同（转交 review_doctor.py），不调用模型。
-review：Codex / Claude Code / AGY 三个后端的只读审查；省略 --backend 时读用户配置 review_backend（缺省 codex；支持 --backend auto --author-host ...）。
+review：Codex / Claude Code / AGY 三个后端的只读审查；省略 --backend 时按用户配置 review_backend_by_host（配 --author-host）或 review_backend（缺省 codex；支持 --backend auto --author-host ...）。
 run：Codex 与 AGY 通用委托；写入须明确 --write。
 高级审查输入：review --context <JSON>；旧 CLI --review-context 保留。
 review 范围：--paths <仓库相对路径>（可重复），--module <名称>（需 paths）；
@@ -48,7 +48,7 @@ Codex / AGY review 直接附带已校验文件内容，序列化输入上限 1 M
 ''' + describe() + '\n'
 
 
-def review_arguments(options, default_backend='codex'):
+def review_arguments(options, default_backend='codex', defaults=None):
     bounded = options[:options.index('--')] if '--' in options else options
     for flag in ('--backend', '--model', '--effort', '--max-turns', '--max-budget-usd',
                  '--context', '--repo', '--base', '--head', '--changes', '--module', '--dry-run', '--include-untracked',
@@ -56,7 +56,7 @@ def review_arguments(options, default_backend='codex'):
         if sum(value == flag or value.startswith(flag + '=') for value in bounded) > 1:
             raise backend.ArgumentError('duplicate option: ' + flag)
     parser = backend.Parser(add_help=False, allow_abbrev=False)
-    parser.add_argument('--backend', choices=tuple(BACKENDS) + ('auto',), default=default_backend)
+    parser.add_argument('--backend', choices=tuple(BACKENDS) + ('auto',), default=None)
     parser.add_argument('--author-host', dest='author_host', choices=tuple(BACKENDS))
     for flag in ('--model', '--effort', '--max-turns', '--max-budget-usd', '--context',
                  '--repo', '--base', '--head', '--changes', '--module', '--previous-report', '--decisions-file'):
@@ -69,6 +69,9 @@ def review_arguments(options, default_backend='codex'):
     parser.add_argument('--summary-only', action='store_true')
     parser.add_argument('task', nargs='?', default='只读审查指定范围，报告有证据的问题、未审范围及未验证内容。')
     args = parser.parse_args(options)
+    if args.backend is None:
+        args.backend = (delegate_defaults.review_backend(defaults, args.author_host)
+                        if defaults is not None else default_backend)
     if any(getattr(args, name) == '' for name in ('model', 'effort', 'max_turns', 'max_budget_usd',
                                                  'context', 'repo', 'base', 'head', 'changes', 'module',
                                                  'previous_report', 'decisions_file')):
@@ -153,7 +156,10 @@ def unreviewed(args, context, problems):
 
 
 def review(options, defaults=None):
-    args, forwarded = review_arguments(options, delegate_defaults.review_backend(defaults or {}))
+    effective_defaults = defaults or {}
+    args, forwarded = review_arguments(
+        options, delegate_defaults.review_backend(effective_defaults), defaults=effective_defaults
+    )
     context = None
     try:
         context = capture(args.context) if args.context else capture_document(scope_document(args))
