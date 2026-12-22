@@ -21,6 +21,10 @@ def defaults_section():
         error = problem
     print('默认模型：配置文件 %s（%s）' % (path, '存在' if os.path.lexists(str(path)) else '不存在'))
     print('默认审查后端：%s（%s）' % (delegate_defaults.review_backend(config), 'delegate 配置' if 'review_backend' in config else '内置默认'))
+    by_host = config.get('review_backend_by_host') or {}
+    if by_host:
+        pairs = '，'.join('%s->%s' % (host, by_host[host]) for host in ('codex', 'claude-code', 'agy') if host in by_host)
+        print('按宿主审查后端：%s（delegate 配置）' % pairs)
     for name in ('codex', 'claude-code', 'agy'):
         model, model_source, effort, effort_source = delegate_defaults.resolve(name, None, None, config)
         labels = [value + '（delegate 配置）' if source == 'config' else '宿主默认'

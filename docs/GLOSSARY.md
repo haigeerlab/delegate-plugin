@@ -1,6 +1,6 @@
 # delegate 术语与字典（GLOSSARY）
 
-> 本文件是 `delegate` 术语、接口枚举（对齐 [`plugins/delegate/interface.json`](../plugins/delegate/interface.json) `1.14`）、退出码、环境变量与诊断码的单一字典。
+> 本文件是 `delegate` 术语、接口枚举（对齐 [`plugins/delegate/interface.json`](../plugins/delegate/interface.json) `1.15`）、退出码、环境变量与诊断码的单一字典。
 > **最后核对**：2026-12-22（基线提交 `3924d02`）
 
 ---
@@ -14,6 +14,7 @@
 | `agy` | `google` | 是 | 是 | `defaults.agy.{model, effort}` |
 
 - 用户级 `review_backend`（接口 `defaults.reviewBackendKey`，1.14 起）：`codex` \| `claude-code` \| `agy`，仅在 review 省略显式 `--backend` 时生效；未配置为 `codex`。
+- 用户级 `review_backend_by_host`（接口 `defaults.reviewBackendByHostKey`，1.15 起）：按 `--author-host` 映射目标后端的可选对象（键和值均为 `codex` \| `claude-code` \| `agy`）；优先级为显式 `--backend` > `review_backend_by_host[--author-host]` > `review_backend` > `codex`。
 - `codex` 合法 `effort`：`none` \| `minimal` \| `low` \| `medium` \| `high` \| `xhigh`
 - `agy` 合法 `effort`：`low` \| `medium` \| `high` \| `xhigh` \| `max`
 - 模型/推理来源标记（`model_source` / `modelSource` / `effortSource`）：`explicit` \| `config` \| `host_default` \| `resumed`

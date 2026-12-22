@@ -77,7 +77,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIs(self.interface['review']['readOnly'], True)
 
     def test_resume_is_an_additive_minor_version(self):
-        self.assertEqual(self.interface['interface'], '1.14')
+        self.assertEqual(self.interface['interface'], '1.15')
         # External consumers read these two command fields; they must never change within major version 1.
         self.assertEqual(self.interface['review']['command'], '/delegate:review')
         self.assertEqual(self.interface['doctor']['command'], '/delegate:doctor')
@@ -131,7 +131,7 @@ class InterfaceTests(unittest.TestCase):
         # spec/review-severity.md / spec/review-recheck.md "接口 1.5" and spec/review-snapshot-recheck.md
         # "接口 1.6", spec/default-model.md E9 "接口 1.8"; nothing removed.
         expected = {
-            'interface': '1.14',
+            'interface': '1.15',
             'review': {'command': '/delegate:review', 'backends': ['codex', 'claude-code', 'agy'], 'readOnly': True,
                        'report': {'schemaVersion': 1,
                                   'fingerprint': {'field': 'scope.fingerprint', 'algorithm': 'blob-pairs-v1',
@@ -177,6 +177,7 @@ class InterfaceTests(unittest.TestCase):
             # spec/default-model.md
             'defaults': {'config': '${XDG_CONFIG_HOME:-~/.config}/delegate/config.json', 'schema': 'delegate.config/v1',
                          'reviewBackendKey': 'review_backend',
+                         'reviewBackendByHostKey': 'review_backend_by_host',
                          'sources': ['explicit', 'config', 'host_default', 'resumed'], 'reportField': 'model_source',
                          'resultFields': ['modelSource', 'effortSource']},
         }

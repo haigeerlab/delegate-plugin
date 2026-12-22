@@ -115,6 +115,33 @@ class LoadTests(unittest.TestCase):
                 error = self.failure()
                 self.assertEqual((error.code, error.key), ('invalid_schema', 'review_backend'))
 
+    def test_review_backend_by_host_is_optional_validated_and_prioritized(self):
+        base = {'schema': 'delegate.config/v1', 'defaults': {}}
+        self.write({**base, 'review_backend_by_host': {}})
+        self.assertEqual(load(self.path), {})
+        self.write({
+            **base,
+            'review_backend': 'agy',
+            'review_backend_by_host': {'agy': 'codex', 'codex': 'agy'},
+        })
+        loaded = load(self.path)
+        self.assertEqual(loaded['review_backend_by_host'], {'agy': 'codex', 'codex': 'agy'})
+        self.assertEqual(delegate_defaults.review_backend(loaded), 'agy')
+        self.assertEqual(delegate_defaults.review_backend(loaded, 'agy'), 'codex')
+        self.assertEqual(delegate_defaults.review_backend(loaded, 'codex'), 'agy')
+        self.assertEqual(delegate_defaults.review_backend(loaded, 'claude-code'), 'agy')
+        self.write({**base, 'review_backend_by_host': 'agy'})
+        error = self.failure()
+        self.assertEqual((error.code, error.key), ('invalid_schema', 'review_backend_by_host'))
+        self.write({**base, 'review_backend_by_host': {'unknown': 'codex'}})
+        error = self.failure()
+        self.assertEqual((error.code, error.key), ('unknown_key', 'review_backend_by_host.unknown'))
+        for invalid in ('auto', 'unknown', '', None, 1, []):
+            with self.subTest(invalid=invalid):
+                self.write({**base, 'review_backend_by_host': {'agy': invalid}})
+                error = self.failure()
+                self.assertEqual((error.code, error.key), ('invalid_schema', 'review_backend_by_host.agy'))
+
     def test_field_errors_name_the_key(self):
         base = {'schema': 'delegate.config/v1'}
         cases = [
@@ -248,11 +275,17 @@ class EntryErrorTests(unittest.TestCase):
 
     def test_review_backend_default_and_explicit_override(self):
         base = {'schema': 'delegate.config/v1', 'defaults': {}}
+        mapped = {**base, 'review_backend': 'agy', 'review_backend_by_host': {'agy': 'codex', 'codex': 'agy'}}
         for configuration, extra, expected in (
             (base, [], 'codex'),
             ({**base, 'review_backend': 'agy'}, [], 'agy'),
             ({**base, 'review_backend': 'agy'}, ['--backend', 'codex'], 'codex'),
             ({**base, 'review_backend': 'agy'}, ['--backend', 'claude-code'], 'claude-code'),
+            (mapped, ['--author-host', 'agy'], 'codex'),
+            (mapped, ['--author-host', 'codex'], 'agy'),
+            (mapped, ['--author-host', 'claude-code'], 'agy'),
+            (mapped, [], 'agy'),
+            (mapped, ['--backend', 'claude-code', '--author-host', 'agy'], 'claude-code'),
         ):
             with self.subTest(extra=extra, expected=expected):
                 self.config.write_text(json.dumps(configuration))
@@ -261,6 +294,38 @@ class EntryErrorTests(unittest.TestCase):
                 preview = json.loads(result.stdout)
                 self.assertEqual(preview['backend'], expected)
                 self.assertFalse(preview['backend_started'])
+
+    def test_invalid_review_backend_by_host_fails_review_and_run(self):
+        self.config.write_text(json.dumps({
+            'schema': 'delegate.config/v1',
+            'defaults': {},
+            'review_backend_by_host': {'agy': 'auto'},
+        }))
+        expected = 'delegate: invalid config %s: invalid_schema at review_backend_by_host.agy\n' % self.config
+        for arguments in (('review', '--paths', 'a.txt', '--', 'x'), ('run', '--', 'x')):
+            with self.subTest(command=arguments[0]):
+                result = self.entry(*arguments)
+                self.assertEqual((result.returncode, result.stderr, result.stdout), (64, expected, ''))
+
+    def test_explicit_auto_with_author_host_still_uses_auto_selection(self):
+        self.config.write_text(json.dumps({
+            'schema': 'delegate.config/v1',
+            'defaults': {},
+            'review_backend': 'agy',
+            'review_backend_by_host': {'agy': 'codex'},
+        }))
+        env = dict(self.env)
+        env['DELEGATE_FIXTURE_REVIEWERS'] = json.dumps({'codex': 'codex_cli_missing', 'claude-code': None, 'agy': None})
+        import subprocess
+        result = subprocess.run(
+            ['/bin/bash', str(Path(delegate_defaults.__file__).with_name('delegate-exec.sh')),
+             'review', '--backend', 'auto', '--author-host', 'agy', '--paths', 'a.txt', '--dry-run', '--', 'x'],
+            cwd=self.repo, env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        preview = json.loads(result.stdout)
+        self.assertEqual(preview['backend'], 'claude-code')
+        self.assertFalse(preview['backend_started'])
 
     def cases(self):
         base = '{"schema": "delegate.config/v1", "defaults": %s}'
@@ -335,12 +400,16 @@ class DoctorTests(unittest.TestCase):
 
     def test_valid_configuration(self):
         self.config.write_text(json.dumps({'schema': 'delegate.config/v1',
+                                           'review_backend': 'agy',
+                                           'review_backend_by_host': {'agy': 'codex', 'codex': 'agy'},
                                            'defaults': {'codex': {'model': 'gpt-6.2-sol'},
                                                         'claude-code': {'model': 'claude-opus-5-5'},
                                                         'agy': {'model': 'gemini-4-carbon-high', 'effort': 'max'}}}))
         result = self.doctor()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('默认模型：配置文件 %s（存在）' % self.config, result.stdout)
+        self.assertIn('默认审查后端：agy（delegate 配置）', result.stdout)
+        self.assertIn('按宿主审查后端：codex->agy，agy->codex（delegate 配置）', result.stdout)
         self.assertIn('codex：模型 gpt-6.2-sol（delegate 配置）；推理档 宿主默认', result.stdout)
         self.assertIn('claude-code：模型 claude-opus-5-5（delegate 配置）；推理档 不支持', result.stdout)
         self.assertIn('agy：模型 gemini-4-carbon-high（delegate 配置）；推理档 max（delegate 配置）', result.stdout)
