@@ -7,6 +7,10 @@
 
 待发行的变更写在 [docs/releases/unreleased.md](docs/releases/unreleased.md)（英文 [docs/en/releases/unreleased.md](docs/en/releases/unreleased.md)），发版统一通过 `autopilot solo-release` 归档生成对应版本的发行说明。
 
+## [0.22.2] - 2026-12-22
+
+- `review` 超过 6 个待审文件时在 `stderr` 及 `--dry-run` 预览输出切片预警（PR `#127`），并升钉 `autopilot-hub` 工作流至 `eb1ccfb`（PR `#126`）。见[中文说明](docs/releases/v0.22.2.md)、[English](docs/en/releases/v0.22.2.md)。
+
 ## [0.22.1] - 2026-12-18
 
 - 区分配置读取沙箱 `EPERM`（`operation_not_permitted`）并新增 `review --summary-only` 紧凑摘要输出（PR `#123`）。见[中文说明](docs/releases/v0.22.1.md)、[English](docs/en/releases/v0.22.1.md)。
@@ -171,7 +175,8 @@
 
 - 历史版本，远端没有对应标签。见[中文说明](docs/releases/v0.3.1.md)、[English](docs/en/releases/v0.3.1.md)。
 
-[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.2...HEAD
+[0.22.2]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.1...v0.21.2
