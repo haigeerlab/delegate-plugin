@@ -112,10 +112,11 @@ git diff --stat: src/auth.py | 6 ++++--
 
 ## 进阶文档与开发参与
 
+- **核心真源（L1）**：[产品需求文档（PRD）](docs/PRD.md) · [架构说明](docs/ARCHITECTURE.md) · [术语与字典](docs/GLOSSARY.md) · [状态机与流转](docs/FLOWS-AND-STATES.md) · [架构决策记录（ADR）](docs/decisions/README.md)
 - **用户进阶、故障排查、退出码与自动复审协议**：[用户与排障手册](docs/user-guide.md) · [插件本体参考](plugins/delegate/README.md) · [文档总索引](docs/README.md)
 - **设计与开发贡献**：[设计与边界](DESIGN.md) · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [版本记录](CHANGELOG.md)（本地离线全量验证：`PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh`）
 
-> **使用者导航提示**：使用者只需看本页、`docs/user-guide.md` 与 `plugins/delegate/README.md`；仓内 `spec/`、`tasks/`、`docs/verification/`、`docs/archive/` 为研发规格与历史验收归档。
+> **使用者导航提示**：使用者只需看本页、`docs/user-guide.md` 与 `plugins/delegate/README.md`；仓内 `docs/{PRD,ARCHITECTURE,GLOSSARY,FLOWS-AND-STATES}.md`、`docs/decisions/` 与 `spec/` 面向维护与开发。
 
 ## 许可
 

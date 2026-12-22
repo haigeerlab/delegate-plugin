@@ -2,7 +2,7 @@
 
 [简体中文](CONTRIBUTING.md) | English
 
-Thank you for helping improve delegate. Start with the [README](README.en.md), [Design and boundaries](docs/en/DESIGN.md), and the [current specifications](docs/en/README.md) for the affected module. Historical task records provide background and do not override current contracts.
+Thank you for helping improve delegate. Start with the [README](README.en.md), [Design and boundaries (in Chinese)](DESIGN.md), and the [documentation index (in Chinese)](docs/README.md). Historical task records are preserved in Git history and do not override current contracts.
 
 ## Reporting issues and suggesting changes
 
@@ -35,7 +35,7 @@ An installed version number matching the source version does not prove that sour
 
 ## Project AI and workflow conventions
 
-Read [Development workflow and AI instructions](docs/en/development-workflow.md) before development. Codex uses project `AGENTS.md`; Claude Code uses project `CLAUDE.md`. Chinese specifications live in `spec/`, and module plans/tasks in `tasks/<id>/`. The [archive index](docs/archive/pre-spec-guard/README.md) preserves original records; do not execute them as active tasks.
+Read [Development workflow and AI instructions (in Chinese)](docs/development-workflow.md) before development. Codex uses project `AGENTS.md`; Claude Code uses project `CLAUDE.md`. Deep L1 docs, ADRs, and active `spec/<id>.md` files are maintained in Simplified Chinese; historical `tasks/` and archives were removed and remain in Git history.
 
 ## Changes and validation
 
@@ -47,7 +47,7 @@ Run the free offline validation from the **repository root**:
 /bin/bash scripts/validate.sh
 ```
 
-The entry point checks JSON/Python/Bash syntax, executable permissions, manifest required fields, skill frontmatter, Bash 3.2 compatibility, evaluator self-tests, 3 registered shell product suites, 28 loop-registered Python regression suites, and repository script/manifest regressions. v0.21.0 passed the full offline `scripts/validate.sh` validation (historical baselines: v0.15.0 passed 608 Python, 53 shell and 19 eval cases; v0.14.0: 595 Python … v0.5.0: 157 Python). Actual OS/host/live evidence is separate. The 52 product assertions and 17 Python regressions of v0.4.0 are a historical baseline only. The free aggregate entry point makes no model calls. The four doctor rule checks use run_doctor with this suite's controlled CLI, synthetic login state, and temporary log, rather than inheriting outer installation/authentication state. [Actual verification in Chinese](docs/verification/2026-10-08-f8-applied.md) passed the aggregate suite without an outer Codex CLI, and all 19 detection assertions passed both with no outer CLI and with an outer rejected login.
+The entry point checks JSON/Python/Bash syntax, executable permissions, manifest required fields, skill frontmatter, Bash 3.2 compatibility, evaluator self-tests, 3 registered shell product suites, 28 loop-registered Python regression suites, and repository script/manifest regressions. v0.21.0 passed the full offline `scripts/validate.sh` validation (historical baselines: v0.15.0 passed 608 Python, 53 shell and 19 eval cases; v0.14.0: 595 Python … v0.5.0: 157 Python). Actual OS/host/live evidence is separate. The 52 product assertions and 17 Python regressions of v0.4.0 are a historical baseline only. The free aggregate entry point makes no model calls. The four doctor rule checks use run_doctor with this suite's controlled CLI, synthetic login state, and temporary log, rather than inheriting outer installation/authentication state (historical F8 verification logs remain in Git history).
 
 When changing source commands, the free suite also checks Codex 0.162.1's automatic migration size constraint: the generated skill's UTF-8 body and wrapper must total at most 4000 bytes. Oversized commands are skipped without failing installation. Keep entry points concise and detailed development records in documentation. This offline check does not replace actual installation or host usability acceptance.
 
@@ -74,59 +74,24 @@ Free stubs verify deterministic invocation and process contracts; they do not pr
 /bin/bash evals/routing-fitness.sh
 ```
 
-Evaluations explicitly load source with `--plugin-dir`. Exit statuses are 0=PASS, 1=FAIL, and 2=NORUN. routing-fitness accepts only the complete first nonempty line `判断：委托` or `判断：自己做` (delegate or do it in the main session). A single `claude -p` turn cannot establish that interactive sessions always propose delegation when appropriate; global rules may also affect results. See the [routing specification](docs/en/SPEC-routing.md).
+Evaluations explicitly load source with `--plugin-dir`. Exit statuses are 0=PASS, 1=FAIL, and 2=NORUN. routing-fitness accepts only the complete first nonempty line `判断：委托` or `判断：自己做` (delegate or do it in the main session). A single `claude -p` turn cannot establish that interactive sessions always propose delegation when appropriate; global rules may also affect results. See the [routing specification (in Chinese)](spec/routing.md).
 
 Keep Bash 3.2 compatibility: use `${VAR}`, guard empty arrays with `${ARR[@]+"${ARR[@]}"}`, and avoid `cmd | grep -q`. Run shell tests with `/bin/bash` to avoid zsh redirection differences.
 
-## Maintaining bilingual documentation
+## Documentation language boundary
 
-- `README.md` and root design/specification documents remain Chinese. `README.en.md`, `CONTRIBUTING.en.md`, and `docs/en/` provide English counterparts.
-- Correct Chinese facts and reading flow first, then synchronize English. Wording may suit each audience, but options, defaults, exit statuses, permissions, failure semantics, and verification scope must agree.
-- Keep language switches in both directions for maintained documentation. English navigation should normally link to English counterparts. Clearly identify source and historical records available only in Chinese or their original language.
-- Task examples may be translated. Preserve command names, options, environment variables, paths, and diagnostic or evaluation strings that require exact matching.
-- Preserve historical facts and checkbox states, adding archive notices that point to current contracts. Do not rewrite an old design as though later behavior had already been implemented.
-
-After editing documentation, check file links, heading anchors, and code fences, and run `git diff --check`. The [documentation index](docs/en/README.md) lists language pairs.
+- Public-facing entry docs stay bilingual: `README.md` / `README.en.md`, `CONTRIBUTING.md` / `CONTRIBUTING.en.md`, and `SECURITY.md` / `SECURITY.en.md`.
+- Deep internal documentation (`docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/FLOWS-AND-STATES.md`, `docs/decisions/`, `docs/user-guide.md`, `docs/development-workflow.md`, and active `spec/`) is maintained in **Simplified Chinese only**; duplicate English spec mirrors have been retired.
+- Options, defaults, exit codes, permissions, failure semantics, and diagnostics must match the source code and `plugins/delegate/interface.json`.
+- After editing documentation, check file links, heading anchors, and code fences, and run `git diff --check`. See the [documentation index (in Chinese)](docs/README.md).
 
 ## Releasing
 
-> **Current release flow (since v0.21.0)**: Plugin releases now go through `autopilot solo-release` (orchestrated by `autopilot-hub` for version bumping, tags, releases, and multi-host updates). The legacy `scripts/release-prepare.sh` flow below is being retired and remains for historical reference only.
+> **Current release flow (since v0.21.0)**: Plugin releases go through `autopilot solo-release` (orchestrated by `autopilot-hub` for version bumping, annotated tags, GitHub Releases, and three-host install verification). The legacy `scripts/release-prepare.sh` flow has been retired (preserved in Git history).
 
-Legacy release preparation used `scripts/release-prepare.sh` to go as far as "only your go-ahead is missing": one commit on a new local release branch, with no push, PR, tag or change to the local installation. The contract is in the [release-prepare specification](docs/en/SPEC-release-prepare.md).
-
-**1. Write the unreleased notes first.** Each change adds content after the "recorded in…" paragraph of `docs/en/releases/unreleased.md` and its Chinese page. Before a release both must contain:
-
-```text
-<!-- release-title: Title of this release -->
-
-(optional introduction)
-
-## This release's change sections (one or more)
-
-## Impact
-
-## Validation and known limitations
-```
-
-The Chinese page uses `## 影响面` and `## 验证与已知限制`. A missing title line, change section or either of those two sections stops the script with `release_notes_incomplete`. The motivation, impact and validation prose is written by a person or the calling session; the script only moves it.
-
-**2. Rehearse, then prepare.** Run `git fetch` first, then, in a clean worktree matching `origin/main`:
-
-```bash
-/bin/bash scripts/release-prepare.sh 0.11.0 --check
-```
-
-```bash
-/bin/bash scripts/release-prepare.sh 0.11.0
-```
-
-`--check` only checks and writes nothing. A real run cuts `release/v<version>`, bumps the version, generates both release notes, folds the unreleased notes, updates the current-release links and release validation numbers in the READMEs, documentation indexes and this guide, then runs full validation, both `claude plugin validate` runs, `git diff --check` and spec-guard's `verify-artifacts`, and commits once. Full validation takes about 2 minutes on an 8-core machine (regression suites run in parallel); in Claude Code, run it in the background.
-
-**3. Read the output.** Standard output is one JSON document (`schema` `delegate.release-prepare/v1`): only exit 0 with `status` `ready` means prepared; otherwise read `reason` (a fixed diagnostic) and which entry in `checks` failed with which exit code. When a check fails, the script deletes the release branch it created and returns to the original branch, leaving no commit; a rerun for the same version reuses the existing release commit, and a branch changed by someone else reports `release_branch_conflict`.
-
-**4. The seven human steps.** The JSON `human_steps` lists each command with its reason: push and open a PR, merge, create an annotated tag on the merge commit, `gh release create --verify-tag`, upgrade on the Claude Code side, change `ref` and upgrade on the Codex side, reopen sessions and quit/reopen with ⌘Q. delegate is a plugin the pipeline itself uses, so all seven need the user's consent.
-
-The script finds the sentences to rewrite by their exact wording (`anchors()` in `scripts/release_prepare.py`). When changing the current-release or release-validation sentences in the READMEs, documentation indexes or this guide, update that anchor table and `scripts/tests/test-release-prepare.py` too; on a mismatch the script stops with `release_docs_anchor_missing` instead of guessing.
+1. Update `docs/releases/unreleased.md` with upcoming changes (`CHANGELOG.md` is append-only).
+2. Preview via `plugins/autopilot/scripts/cli.py solo-release --repo . --version <X.Y.Z> --json`, then execute with `--execute` and `--confirm-file`.
+3. Ensure `docs/releases/v<version>.md` is present (required by CI `release-tag.yml`).
 
 ## Submitting a pull request
 

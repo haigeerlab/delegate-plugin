@@ -1,7 +1,5 @@
 # delegate 用户与排障手册
 
-简体中文 | [English](en/user-guide.md)
-
 本手册承接根目录 [README](../README.md) 下沉的进阶细节，包含执行参数与进程组回收、三后端原生边界、自动接管两轮复审协议、Codex 写模式信任防污染原理、20 条故障排查与退出码全表、本地源码加载与 Bug 报告模板。
 
 ## 进阶参数与超时进程回收
@@ -57,7 +55,7 @@ Codex 在 `workspace-write` 沙箱第一次进入未登记信任的仓库时，�
 
 ### 退出状态约定
 
-- `0`：正常完成（`review` 即使报出 `findings` 也退出 `0`；`doctor` 始终退出 `0`，按诊断数量判断）
+- `0`：正常完成（`review` 即使报出 `findings` 也退出 `0`；`doctor` 在默认配置合法时退出 `0`，按诊断数量判断；读取 `config.json` 无效时退出 `1`）
 - `1`：空答复（或其他执行失败保留原非零状态）
 - `64`：参数错误或非 Git 工作区（含模型名语法非法或跨后端模型族混用）
 - `124`：执行超时
@@ -101,7 +99,7 @@ Codex 在 `workspace-write` 沙箱第一次进入未登记信任的仓库时，�
 | `detection` | 共享基础检查、身份绑定缓存、原子写入、`doctor` | `backend.py` + `detect.py` + shell 入口 |
 | `routing` | 显式委托请求的可选判据及确认纪律 | 命令 + `references/routing.md` |
 
-- **历史已验证环境备注**：Codex 执行路径沿用 v0.4.0 验证基线（Claude Code 2.1.291、Codex CLI 0.160.0、Python 3.10、Bash 3.2，未验证 Windows）；Codex 0.162.1 源命令迁移生成 skill 的 UTF-8 体积上限为 4000 字节。真实双方向审查及 S7/F8 验证证据见 [交付状态](verification/2026-10-13-delegate-delivery-status.md)、[S7 输出回读](verification/2026-10-14-delegate-s7-output-readback-result.md) 与 [F8 验证](verification/2026-10-08-f8-applied.md)。
+- **历史已验证环境备注**：Codex 执行路径沿用 v0.4.0 验证基线（Claude Code 2.1.291、Codex CLI 0.160.0、Python 3.10、Bash 3.2，未验证 Windows）；Codex 0.162.1 源命令迁移生成 skill 的 UTF-8 体积上限为 4000 字节。早期真实双方向审查及 S7/F8 验证证据已随文档标准化清理（留存于 Git 历史）。
 
 ## 报告 Bug 模板
 

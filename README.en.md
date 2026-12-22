@@ -4,7 +4,7 @@
 
 **Hand a scoped code review or settled execution task to another executor (Codex, Claude Code, or Antigravity / AGY) and get back structured reports and Git change evidence.** Read-only review supports all three backends (`--backend auto` prefers a cross-vendor reviewer); general execution runs on Codex or AGY. The main session retains design judgment and final verification while process logs remain local.
 
-- Repository: [haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · Current release: [v0.22.2](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.22.2) · [User & Troubleshooting Guide](docs/en/user-guide.md) · [Documentation Index](docs/en/README.md)
+- Repository: [haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · Current release: [v0.22.2](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.22.2) · [User & Troubleshooting Guide (in Chinese)](docs/user-guide.md) · [Documentation Index (in Chinese)](docs/README.md)
 
 ## Use cases and boundaries
 
@@ -91,13 +91,13 @@ git diff --stat: src/auth.py | 6 ++++--
 | `/delegate:help` | Local usage, exit codes, and migration reference | Run inside session |
 | `--resumable` / `--resume` / `--continue` | Multi-turn resumable delegation (Codex and AGY only) | See [Resumable delegation](plugins/delegate/README.en.md#resumable-delegation) |
 | `--timeout <541..7200>` | Extend deadline (caller must invoke in host background mode) | See [Long tasks](plugins/delegate/README.en.md#long-tasks) |
-| `--previous-report` / `--decisions-file` | Re-review previous blocking items and pass settled decisions | See [User Guide](docs/en/user-guide.md) |
+| `--previous-report` / `--decisions-file` | Re-review previous blocking items and pass settled decisions | See [User Guide (in Chinese)](docs/user-guide.md) |
 
 ## Output and verification
 
 - **Standard & write-mode output**: Returns the final answer, model/effort hints, and log path; `--write` adds baseline HEAD, `git status --short`, `git diff --stat`, and `git diff --cached --stat`. Failures, timeouts, or interrupts **never roll back** edits and still print the Git verification block to stderr.
 - **Logs & evidence retention**: `run` logs and result files (`<runId>.result.json`, `<runId>.answer`) live under `${TMPDIR:-/tmp}/delegate/` (retains latest 50 pairs; chain state 14 days); `review` reports live under `${TMPDIR:-/tmp}/delegate-review/`. Copy evidence to your project directory if needed and strip local paths before sharing publicly.
-- **No persistent Codex trust writes**: Before `--write`, delegate inspects `~/.codex/config.toml` read-only and passes `-c` for per-run trust without writing to disk. For deadline reclamation, exit codes, and all 20 troubleshooting entries, see the [User & Troubleshooting Guide](docs/en/user-guide.md).
+- **No persistent Codex trust writes**: Before `--write`, delegate inspects `~/.codex/config.toml` read-only and passes `-c` for per-run trust without writing to disk. For deadline reclamation, exit codes, and all 20 troubleshooting entries, see the [User & Troubleshooting Guide (in Chinese)](docs/user-guide.md).
 
 ## Position in the haigeerlab AI Harness
 
@@ -107,15 +107,16 @@ git diff --stat: src/auth.py | 6 ++++--
 
 ## Updates and uninstalling
 
-- **Updating**: On Claude Code, run `claude plugin update delegate@delegate-marketplace` and start a new session; on Codex, bump `--ref` to the latest release tag and rerun `codex plugin add`; on AGY, rerun `agy plugin install <local-clone>/plugins/delegate`. (Local `--plugin-dir` loading is documented in the [User Guide](docs/en/user-guide.md).)
+- **Updating**: On Claude Code, run `claude plugin update delegate@delegate-marketplace` and start a new session; on Codex, bump `--ref` to the latest release tag and rerun `codex plugin add`; on AGY, rerun `agy plugin install <local-clone>/plugins/delegate`. (Local `--plugin-dir` loading is documented in the [User Guide (in Chinese)](docs/user-guide.md).)
 - **Uninstalling**: Run `claude plugin uninstall delegate@delegate-marketplace` (and optionally `claude plugin marketplace remove delegate-marketplace`), `codex plugin remove delegate@delegate-marketplace`, or `agy plugin uninstall delegate`. Uninstalling never reverts project edits.
 
 ## Further documentation & contributing
 
-- **Advanced options, troubleshooting, exit codes & auto-takeover recheck**: [User & Troubleshooting Guide](docs/en/user-guide.md) · [Plugin reference](plugins/delegate/README.en.md) · [Documentation Index](docs/en/README.md)
-- **Design & contributing**: [Design](docs/en/DESIGN.md) · [Contributing](CONTRIBUTING.en.md) · [Security policy](SECURITY.en.md) · [Changelog](CHANGELOG.md) (offline validation: `PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh`)
+- **Core docs (L1, in Chinese)**: [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Glossary](docs/GLOSSARY.md) · [Flows & States](docs/FLOWS-AND-STATES.md) · [ADRs](docs/decisions/README.md)
+- **Advanced options, troubleshooting, exit codes & auto-takeover recheck**: [User & Troubleshooting Guide (in Chinese)](docs/user-guide.md) · [Plugin reference](plugins/delegate/README.en.md) · [Documentation Index (in Chinese)](docs/README.md)
+- **Design & contributing**: [Design (in Chinese)](DESIGN.md) · [Contributing](CONTRIBUTING.en.md) · [Security policy](SECURITY.en.md) · [Changelog](CHANGELOG.md) (offline validation: `PYTHONDONTWRITEBYTECODE=1 /bin/bash scripts/validate.sh`)
 
-> **Reader scope note**: End users only need this page, `docs/en/user-guide.md`, and `plugins/delegate/README.en.md`; `spec/`, `tasks/`, `docs/verification/`, and `docs/archive/` are internal specs and historical verification records.
+> **Reader scope note**: End users only need this page, `docs/user-guide.md` (in Chinese), and `plugins/delegate/README.en.md`; deep L1 docs, ADRs, and `spec/` are maintained in Simplified Chinese for contributors.
 
 ## License
 
