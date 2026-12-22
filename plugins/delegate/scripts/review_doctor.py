@@ -20,6 +20,7 @@ def defaults_section():
     except delegate_defaults.ConfigError as problem:
         error = problem
     print('默认模型：配置文件 %s（%s）' % (path, '存在' if os.path.lexists(str(path)) else '不存在'))
+    print('默认审查后端：%s（%s）' % (delegate_defaults.review_backend(config), 'delegate 配置' if 'review_backend' in config else '内置默认'))
     for name in ('codex', 'claude-code', 'agy'):
         model, model_source, effort, effort_source = delegate_defaults.resolve(name, None, None, config)
         labels = [value + '（delegate 配置）' if source == 'config' else '宿主默认'

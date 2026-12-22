@@ -101,6 +101,20 @@ class LoadTests(unittest.TestCase):
         self.write({'schema': 'delegate.config/v1', 'defaults': {}})
         self.assertEqual(load(self.path), {})
 
+    def test_default_review_backend_is_optional_and_validated(self):
+        base = {'schema': 'delegate.config/v1', 'defaults': {}}
+        self.write(base)
+        self.assertEqual(delegate_defaults.review_backend(load(self.path)), 'codex')
+        for name in ('codex', 'claude-code', 'agy'):
+            with self.subTest(name=name):
+                self.write({**base, 'review_backend': name})
+                self.assertEqual(delegate_defaults.review_backend(load(self.path)), name)
+        for invalid in ('auto', 'unknown', '', None, 1, []):
+            with self.subTest(invalid=invalid):
+                self.write({**base, 'review_backend': invalid})
+                error = self.failure()
+                self.assertEqual((error.code, error.key), ('invalid_schema', 'review_backend'))
+
     def test_field_errors_name_the_key(self):
         base = {'schema': 'delegate.config/v1'}
         cases = [
@@ -231,6 +245,22 @@ class EntryErrorTests(unittest.TestCase):
         return subprocess.run(['/bin/bash', str(Path(delegate_defaults.__file__).with_name('delegate-exec.sh')),
                                *arguments], cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=60,
                               stdin=subprocess.DEVNULL)
+
+    def test_review_backend_default_and_explicit_override(self):
+        base = {'schema': 'delegate.config/v1', 'defaults': {}}
+        for configuration, extra, expected in (
+            (base, [], 'codex'),
+            ({**base, 'review_backend': 'agy'}, [], 'agy'),
+            ({**base, 'review_backend': 'agy'}, ['--backend', 'codex'], 'codex'),
+            ({**base, 'review_backend': 'agy'}, ['--backend', 'claude-code'], 'claude-code'),
+        ):
+            with self.subTest(extra=extra, expected=expected):
+                self.config.write_text(json.dumps(configuration))
+                result = self.entry('review', *extra, '--paths', 'a.txt', '--dry-run', '--', 'x')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                preview = json.loads(result.stdout)
+                self.assertEqual(preview['backend'], expected)
+                self.assertFalse(preview['backend_started'])
 
     def cases(self):
         base = '{"schema": "delegate.config/v1", "defaults": %s}'

@@ -4,7 +4,7 @@
 
 This directory is the delegate plugin itself and is what the installation cache contains. See the repository [README](https://github.com/haigeerlab/delegate-plugin/blob/main/README.en.md) for complete installation, option, verification, and troubleshooting guidance.
 
-delegate sends scoped read-only reviews to Codex, Claude Code, or Antigravity (AGY) and sends general tasks with a settled plan to Codex or AGY. Choose the backend explicitly with `--backend`; Codex is the default. The plugin runs only on an explicit user request or confirmation and never delegates automatically.
+delegate sends scoped read-only reviews to Codex, Claude Code, or Antigravity (AGY) and sends general tasks with a settled plan to Codex or AGY. Choose a backend explicitly with `--backend`; review uses the user-level `review_backend` when omitted (Codex if unset), while run defaults to Codex. The plugin runs only on an explicit user request or confirmation and never delegates automatically.
 
 ## Installation
 
@@ -95,6 +95,7 @@ To stop naming a model every time, write per-backend defaults in `~/.config/dele
 ```json
 {
   "schema": "delegate.config/v1",
+  "review_backend": "agy",
   "defaults": {
     "codex": {"model": "gpt-6.2-sol", "effort": "high"},
     "claude-code": {"model": "claude-opus-5-5"},
@@ -103,6 +104,7 @@ To stop naming a model every time, write per-backend defaults in `~/.config/dele
 }
 ```
 
+- Optional `review_backend` selects a default read-only review backend (`codex`, `claude-code`, `agy`); an explicit `--backend` takes precedence. Run and explicit `auto` retain their behavior.
 - Precedence: an explicit `--model`/`--effort` > this file > host default (nothing passed; Codex or Claude follows its own configuration). Model and effort are resolved separately.
 - `--backend auto` uses the defaults of whichever backend it picks; `--resume` and `--continue` keep the model and effort recorded for the original session and take no values from this file, but the file is still checked: when it is invalid a resume exits 64 too.
 - Every backend and field is optional; `claude-code` does not support `effort`. Extra keys, misspelt names, invalid model names or effort values are configuration errors: **when the file exists but is wrong, every review and run exits 64** with a single stderr line `delegate: invalid config <path>: <code>[ at <key>]`, never echoing the contents. Fix or delete the file to recover; a missing file is not an error.

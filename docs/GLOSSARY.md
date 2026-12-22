@@ -1,6 +1,6 @@
 # delegate 术语与字典（GLOSSARY）
 
-> 本文件是 `delegate` 术语、接口枚举（对齐 [`plugins/delegate/interface.json`](../plugins/delegate/interface.json) `1.13`）、退出码、环境变量与诊断码的单一字典。
+> 本文件是 `delegate` 术语、接口枚举（对齐 [`plugins/delegate/interface.json`](../plugins/delegate/interface.json) `1.14`）、退出码、环境变量与诊断码的单一字典。
 > **最后核对**：2026-12-22（基线提交 `3924d02`）
 
 ---

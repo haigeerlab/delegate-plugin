@@ -96,7 +96,7 @@ def _read(path):
 
 
 def load(path):
-    """Return {backend: {'model', 'effort'}}; {} when the file does not exist."""
+    """Return backend model/effort defaults and optional review_backend; {} when absent."""
     data = _read(path)
     if data is None:
         return {}
@@ -108,7 +108,7 @@ def load(path):
         raise ConfigError('invalid_json') from None
     if not isinstance(document, dict):
         raise ConfigError('invalid_schema')
-    _unknown(document, ('schema', 'defaults'), '')
+    _unknown(document, ('schema', 'defaults', 'review_backend'), '')
     if document.get('schema') != SCHEMA:
         raise ConfigError('invalid_schema', 'schema')
     defaults = document.get('defaults')
@@ -116,6 +116,11 @@ def load(path):
         raise ConfigError('invalid_schema', 'defaults')
     _unknown(defaults, tuple(FIELDS), 'defaults')
     config = {}
+    if 'review_backend' in document:
+        preferred = document['review_backend']
+        if not isinstance(preferred, str) or preferred not in FIELDS:
+            raise ConfigError('invalid_schema', 'review_backend')
+        config['review_backend'] = preferred
     for backend in FIELDS:
         if backend not in defaults:
             continue
@@ -141,6 +146,11 @@ def load(path):
         if model is not None or effort is not None:
             config[backend] = {'model': model, 'effort': effort}
     return config
+
+
+def review_backend(config):
+    """Default only for review when no backend was explicitly selected."""
+    return config.get('review_backend', 'codex')
 
 
 def resolve(backend, model, effort, config):

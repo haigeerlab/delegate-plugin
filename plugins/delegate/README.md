@@ -4,7 +4,7 @@
 
 本目录是 delegate 插件本体，也是安装后缓存里的内容。完整的安装、参数、验收与故障排查说明见仓库 [README](https://github.com/haigeerlab/delegate-plugin#readme)。
 
-delegate 把范围明确的只读审查交给 Codex、Claude Code 或 Antigravity（AGY），把已定方案的通用任务交给 Codex 或 AGY。后端用 `--backend` 显式选择，默认 Codex；插件只在用户明确请求或确认后执行，不自动派活。
+delegate 把范围明确的只读审查交给 Codex、Claude Code 或 Antigravity（AGY），把已定方案的通用任务交给 Codex 或 AGY。后端用 `--backend` 显式选择，review 默认采用用户配置 `review_backend`（未配置为 Codex），run 默认 Codex；插件只在用户明确请求或确认后执行，不自动派活。
 
 ## 安装
 
@@ -95,6 +95,7 @@ tests/                           离线桩测试与回归
 ```json
 {
   "schema": "delegate.config/v1",
+  "review_backend": "agy",
   "defaults": {
     "codex": {"model": "gpt-6.2-sol", "effort": "high"},
     "claude-code": {"model": "claude-opus-5-5"},
@@ -103,6 +104,7 @@ tests/                           离线桩测试与回归
 }
 ```
 
+- 可选 `review_backend` 指定默认只读审查后端（`codex`、`claude-code`、`agy`）；显式 `--backend` 优先，run 和显式 `auto` 的含义保持原样。
 - 优先级：这次点名的 `--model`／`--effort` > 本文件 > 宿主默认（什么都不传，跟随 Codex／Claude 自己的配置）。模型和推理档分别取值。
 - `--backend auto` 选中哪家就用哪家的默认值；`--resume`、`--continue` 沿用原会话记下的模型和推理档，不取本文件里的值，但仍会校验本文件：文件有错时续跑同样退出 64。
 - 每个后端和字段都可以省略；`claude-code` 不支持 `effort`。多出来的键、拼错的名字、不合法的模型名或推理档都算配置错误：**文件存在但有错时，所有 review／run 退出 64**，stderr 只有一行 `delegate: invalid config <路径>: <原因码>[ at <字段>]`，不回显内容。改正或删掉文件即恢复；文件不存在不算错误。

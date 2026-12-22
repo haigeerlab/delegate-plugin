@@ -1,6 +1,6 @@
 # delegate 产品需求文档（PRD）
 
-> **文档状态**：现行真源（对应 `delegate` 插件 `v0.22.2`，对外接口 `interface.json` `1.13`）
+> **文档状态**：现行真源（对应 `delegate` 插件 `v0.23.0`，对外接口 `interface.json` `1.14`）
 > **最后核对**：2026-12-22（基线提交 `3924d02`）
 
 ---
@@ -27,7 +27,7 @@
 
 - **不做自动重试、后台编排或队列调度**：超长任务须由宿主后台模式调用，插件不托管后台进程。
 - **不替用户 `git commit`、`git push` 或发版**：写模式结束后的提交、回滚与验收由主会话与人负责；失败不会自动回滚。
-- **不悄悄自动识别宿主并切换执行者**：必须显式传入 `--backend`（`auto` 也须显式传入 `--author-host`）；禁止跨后端续跑同一会话。
+- **不悄悄自动识别宿主并切换执行者**：显式 `--backend` 优先；review 省略时采用用户级 `review_backend`（未配置为 Codex），显式 `auto` 仍须传入 `--author-host`；禁止跨后端续跑同一会话。
 - **不接受非 Git 目录**：`review` 与 `run` 统一拒绝非 Git 目录（`review` 还要求仓库至少已有 1 次提交）。
 - **不读取或修改用户全局信任或凭据文件**：不读写凭据内容；Codex `--write` 仅以只读方式探测 `~/.codex/config.toml`，并通过 `-c` 临时注入单次信任。
 - **确认闸门不是不可绕过的技术锁**：提示词中的“不提交/不推送/不越界”属于行为指令纪律；真实沙箱边界由对应原版 CLI 与操作系统决定。
@@ -71,4 +71,4 @@
 - 状态机与生命周期流转：[FLOWS-AND-STATES.md](FLOWS-AND-STATES.md)
 - 架构决策记录（ADR）：[decisions/README.md](decisions/README.md)
 - 用户与排障手册：[user-guide.md](user-guide.md)
-- 对外接口静态声明：[`plugins/delegate/interface.json`](../plugins/delegate/interface.json)（`1.13`）
+- 对外接口静态声明：[`plugins/delegate/interface.json`](../plugins/delegate/interface.json)（`1.14`）

@@ -13,7 +13,7 @@ plugins/delegate/
   .claude-plugin/plugin.json          Claude Code 清单
   .codex-plugin/plugin.json           Codex 清单
   .antigravity-plugin/plugin.json     AGY 原生清单
-  interface.json                      对外能力与版本声明 (1.13)
+  interface.json                      对外能力与版本声明 (1.14)
   hooks.json / hooks/                 按需探测与 doctor（SessionStart 默认停用）
   commands/                           review / run / doctor / help 入口
   skills/                             常驻 2 核心技能（delegate-review / delegate-run）
