@@ -238,6 +238,42 @@ class ReviewCLITests(unittest.TestCase):
         self.assertEqual(set(value['file_sha256']), {'src/a.py'})
         self.assertEqual(value['requested_limits'], {'max_turns': 3, 'max_budget_usd': '0.5'})
 
+    def test_scope_warning_on_more_than_six_files_and_silent_under_limit(self):
+        self.prepare_review()
+        # 3 files total (<= 6): no warning in stderr or preview
+        for i in range(2):
+            (self.repo / f'src/small_{i}.py').write_text(f'x = {i}\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'add small files')
+        small_res = self.run_entry('review', '--paths', 'src', '--exclude', 'src/excluded.py', '--dry-run')
+        self.assertEqual(small_res.returncode, 0, small_res.stderr)
+        small_preview = json.loads(small_res.stdout)
+        self.assertNotIn('scope_warning', small_preview)
+        self.assertNotIn('review_file_count', small_preview)
+        self.assertNotIn('recommended <= 6', small_res.stderr)
+
+        # 7 files total (> 6): emits warning on stderr and records metadata in preview
+        for i in range(4):
+            (self.repo / f'src/extra_{i}.py').write_text(f'y = {i}\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'add extra files')
+        large_res = self.run_entry('review', '--paths', 'src', '--exclude', 'src/excluded.py', '--dry-run')
+        self.assertEqual(large_res.returncode, 0, large_res.stderr)
+        large_preview = json.loads(large_res.stdout)
+        self.assertEqual(large_preview['review_file_count'], 7)
+        self.assertIn('<= 6', large_preview['scope_warning'])
+        self.assertIn('delegate: warning: review scope has 7 files', large_res.stderr)
+
+        # Non-dry-run path emits warning to stderr before delegating to backend.main
+        common_spec = importlib.util.spec_from_file_location('common_fixture', TESTS / 'test-review-execution.py')
+        common = importlib.util.module_from_spec(common_spec); common_spec.loader.exec_module(common)
+        (self.bin / 'codex').write_text(common.FAKE)
+        env = dict(self.env, FIXTURE_PROMPT=str(self.root / 'prompt'), FIXTURE_ARGS=str(self.root / 'argv'),
+                   FIXTURE_SCHEMA=str(self.root / 'schema'), FIXTURE_MODE='normal')
+        live_res = self.run_entry('review', '--paths', 'src', '--exclude', 'src/excluded.py', 'check batch', env=env)
+        # common.FAKE reports only src/a.py as reviewed (1/7), so exit=1 is expected; warning must still emit first.
+        self.assertEqual(live_res.returncode, 1, live_res.stderr)
+        self.assertIn('delegate: warning: review scope has 7 files', live_res.stderr)
+        self.assertIn('reviewed=1/7', live_res.stderr)
+
 
 
 class PreviousReportCLITests(unittest.TestCase):

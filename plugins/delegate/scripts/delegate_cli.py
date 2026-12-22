@@ -14,6 +14,21 @@ import review_decisions
 import review_recheck
 import reviewer_select
 
+RECOMMENDED_MAX_REVIEW_FILES = 6
+
+
+def scope_file_warning(context):
+    """Warn when a review scope exceeds the recommended batch size for reliable completion."""
+    target_files = [name for name in context['files'] if selected(name, context['scope'])]
+    count = len(target_files)
+    if count > RECOMMENDED_MAX_REVIEW_FILES:
+        return count, (
+            f"delegate: warning: review scope has {count} files "
+            f"(recommended <= {RECOMMENDED_MAX_REVIEW_FILES} core files per batch to avoid "
+            "review_incomplete and high token cost; split with --paths)."
+        )
+    return count, None
+
 HELP = '''用法：delegate-exec.sh review|run [选项] [--] [任务]
        delegate-exec.sh doctor [--backend codex|claude-code|agy] | --reviewers [--json]
 doctor：无模型接入体检，与 /delegate:doctor 相同（转交 review_doctor.py），不调用模型。
@@ -165,6 +180,7 @@ def review(options, defaults=None):
             args.backend = forwarded[1] = chosen
         else:
             context['reviewer'] = reviewer_select.describe(args.backend, args.author_host, 'explicit')
+        review_file_count, scope_warning = scope_file_warning(context)
         if args.dry_run:
             from review_execution import CODEX_PROMPT_LIMIT, deadline
             # The backend is final here, so the preview shows what the run would pass (spec/default-model.md E6).
@@ -195,10 +211,16 @@ def review(options, defaults=None):
             if 'decisions_source' in context:
                 preview['decisions_count'] = context['decisions_source']['count']
                 preview['decisions_sha256'] = context['decisions_source']['sha256']
+            if scope_warning is not None:
+                preview['review_file_count'] = review_file_count
+                preview['scope_warning'] = scope_warning
+                print(scope_warning, file=sys.stderr)
             print(json.dumps(preview, ensure_ascii=False, indent=2))
             return 0
         if not any(selected(name, context['scope']) for name in context['files']):
             raise ContextError('scope_has_no_reviewable_files')
+        if scope_warning is not None:
+            print(scope_warning, file=sys.stderr)
     except (ContextError, ValueError, OSError, RuntimeError) as error:
         reason = str(error) if isinstance(error, ContextError) else 'review_environment_unavailable'
         return backend.context_failure(args.backend, args.model, reason, context)
