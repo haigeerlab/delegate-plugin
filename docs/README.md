@@ -26,7 +26,7 @@
 - [user-guide.md](user-guide.md) — 进阶参数、两轮复审协议、写模式信任与 20 条故障排查
 - [development-workflow.md](development-workflow.md) — 开发流程、本地校验与 AI 约定
 - [DESIGN.md](../DESIGN.md) — 轻量导读指针与历史设计摘要
-- [releases/v0.24.0.md](releases/v0.24.0.md) — 当前发行说明（后续变化见 [releases/unreleased.md](releases/unreleased.md)；历史版本说明均保留在 `docs/releases/` 与 `docs/en/releases/` 以兼容 CI 与历史 `CHANGELOG.md`）
+- [releases/v0.24.1.md](releases/v0.24.1.md) — 当前发行说明（后续变化见 [releases/unreleased.md](releases/unreleased.md)；历史版本说明均保留在 `docs/releases/` 与 `docs/en/releases/` 以兼容 CI 与历史 `CHANGELOG.md`）
 
 ## L3 活跃规划与模块合同（`spec/`）
 

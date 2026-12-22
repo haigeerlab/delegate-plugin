@@ -4,7 +4,7 @@
 
 **Hand a scoped code review or settled execution task to another executor (Codex, Claude Code, or Antigravity / AGY) and get back structured reports and Git change evidence.** Read-only review supports all three backends (`--backend auto` prefers a cross-vendor reviewer); general execution runs on Codex or AGY. The main session retains design judgment and final verification while process logs remain local.
 
-- Repository: [haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · Current release: [v0.24.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.24.0) · [User & Troubleshooting Guide (in Chinese)](docs/user-guide.md) · [Documentation Index (in Chinese)](docs/README.md)
+- Repository: [haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · Current release: [v0.24.1](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.24.1) · [User & Troubleshooting Guide (in Chinese)](docs/user-guide.md) · [Documentation Index (in Chinese)](docs/README.md)
 
 ## Use cases and boundaries
 
@@ -37,7 +37,7 @@ Establish scope before delegating; writing files requires explicit user authoriz
 
 | Claude Code | Codex | Antigravity (AGY) |
 |---|---|---|
-| `claude plugin marketplace add haigeerlab/delegate-plugin` | `codex plugin marketplace add haigeerlab/delegate-plugin --ref v0.24.0` | `agy plugin install <local-clone>/plugins/delegate` |
+| `claude plugin marketplace add haigeerlab/delegate-plugin` | `codex plugin marketplace add haigeerlab/delegate-plugin --ref v0.24.1` | `agy plugin install <local-clone>/plugins/delegate` |
 | `claude plugin install delegate@delegate-marketplace` | `codex plugin add delegate@delegate-marketplace` | Or link/copy `plugins/delegate` to `~/.gemini/config/plugins/delegate` |
 | Exposes `/delegate:review`, `/delegate:run`, `/delegate:doctor`, `/delegate:help` | Migrated skills: `source-command-review\|run\|doctor\|help` | Natively exposes `delegate-review` and `delegate-run` |
 
