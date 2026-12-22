@@ -1,8 +1,6 @@
 # ADR-004：Claude 审查使用当前 Mac 本机运行边界
 
-[English](../en/decisions/ADR-004-native-mac-review.md)
-
-> **状态更新（已于 `v0.21.0` 替代，PR `#105`/`#106`）**：本 ADR 描述的 Mac `launchd` coalition、`srt 0.0.79` 与 `system_trust_export` 机制已于 `v0.21.0` 撤除；Claude Code 审查已回归原版 CLI 原生只读边界（`review_native.py`，支持 Codex / Claude Code / AGY 三后端）。以下保留历史全文。
+> **Status: Superseded by [ADR-005](ADR-005-native-cli-sandbox-and-retire-srt.md)**（`v0.21.0`，PR `#105`/`#106`）：本 ADR 描述的 Mac `launchd` coalition、`srt 0.0.79` 与 `system_trust_export` 机制已撤除；Claude Code 审查已回归原版 CLI 原生只读边界（`review_native.py`，支持 Codex / Claude Code / AGY 三后端）。以下保留历史全文。
 
 日期：2026-10-10。当前源码采用本决定；真实模型验收未完成。用户已明确只需要当前 Mac 本机可用并要求继续实现；本决定替代 ADR-003 的 guest 部署要求，不追认旧失败为通过，不授权新安装、模型调用或 Git 交付。
 
@@ -12,7 +10,7 @@
 
 使用临时 launchd job 建立唯一 resource coalition；不是依赖 launchd 的同组清理。可信 anchor 执行前证明独立归属及自身为唯一成员；srt/CLI/代理和 fork、setsid、double-fork 后代由内核保留归属。STOP 所有 reviewer 成员后，核对枚举与内核任务数一致、全员停止，再发送绑定 PID generation 的 KILL。最后移除唯一 job、核对计数为零，失败关闭。命名、环境标签、PPID 轮询不用于推断完整归属。
 
-依据是 Apple [libproc 封装](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/libsyscall/wrappers/libproc/libproc.c)、[进程身份/coalition ABI](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/bsd/sys/proc_info_private.h)、[coalition 计数定义](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/osfmk/mach/coalition.h)，以及[本机实际证据](../verification/2026-10-10-claude-review-mac-native.md)。私有 ABI 不是稳定公开接口；仅核实当前 macOS 15.7.3 arm64 的布局、能力、计数、代际信号。其他版本遇到不匹配即条件不足，不能按进程名补杀。
+依据是 Apple [libproc 封装](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/libsyscall/wrappers/libproc/libproc.c)、[进程身份/coalition ABI](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/bsd/sys/proc_info_private.h)、[coalition 计数定义](https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/osfmk/mach/coalition.h)，以及历史本机证据（`docs/verification/2026-10-10-claude-review-mac-native.md`，留存于 Git 历史）。私有 ABI 不是稳定公开接口；仅核实当前 macOS 15.7.3 arm64 的布局、能力、计数、代际信号。其他版本遇到不匹配即条件不足，不能按进程名补杀。
 
 ## 权限与认证
 

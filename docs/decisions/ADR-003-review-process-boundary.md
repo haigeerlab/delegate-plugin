@@ -1,17 +1,15 @@
 # ADR-003：审查进程边界修订
 
-简体中文 | [English](../en/decisions/ADR-003-review-process-boundary.md)
+> **Status: Superseded by [ADR-005](ADR-005-native-cli-sandbox-and-retire-srt.md)**（`v0.21.0`，PR `#105`/`#106`）：本 ADR 的 `srt` / Linux VM / `launchd` 重隔离方案已撤除并归档，当前采用各后端 CLI 原生只读边界（Codex / Claude Code / AGY）。以下保留历史文本。
 
-> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：本 ADR 的 `srt` / Linux VM / `launchd` 重隔离方案已于 `v0.21.0` 撤除并归档，当前采用各后端 CLI 原生只读边界（Codex / Claude Code / AGY）。以下保留历史文本。
-
-2026-10-10：用户收敛为当前 Mac 本机后，当前执行环境改由 [ADR-004](ADR-004-native-mac-review.md) 定义。以下保留旧设计、批准与无模型证据；不再作为当前部署前置。
+2026-10-10：用户收敛为当前 Mac 本机后，当时执行环境改由 [ADR-004](ADR-004-native-mac-review.md) 定义。以下保留旧设计、批准与无模型证据；不再作为当前部署前置。
 
 状态：Accepted（设计及免费实现测试；实际运行未验收）。日期：2026-10-09。
 用户先对只读评估请求回复“继续”，后又对本提案推荐的专用 VM 路线回复“继续”，据此替代 ADR-002 的 macOS 原生首验部分，批准 R1–R4 中无需安装的实现与测试。安装新运行时、guest 登录、模型调用及交付仍需分别授权；设计批准不关闭隔离 gate。
 
 ## 问题与证据
 
-现有 macOS 候选的权限/策略套 13 项通过；生命周期套 8 项中 5 通过、3 失败。独立会话 helper 在超时、取消和父先退时存活，不能满足 CR-06。测试收尾终止了自己的 helper，没有以 expectedFailure 隐藏失败。详见[实际记录](../verification/2026-10-09-claude-review.md)。
+现有 macOS 候选的权限/策略套 13 项通过；生命周期套 8 项中 5 通过、3 失败。独立会话 helper 在超时、取消和父先退时存活，不能满足 CR-06。测试收尾终止了自己的 helper，没有以 expectedFailure 隐藏失败。详见历史记录（`docs/verification/2026-10-09-claude-review.md`，留存于 Git 历史）。
 本次没有重跑这些测试，也没有修改候选实现。只读 PATH 清单：macOS 15.7.3 arm64 有 `/usr/bin/ssh`，未找到 limactl/docker/podman/bwrap/socat/qemu-system-aarch64；不代表磁盘上绝无其他安装。本机没有已核实可用的 Linux 执行环境。
 
 ## 官方接口核对
@@ -73,6 +71,6 @@ Linux 登录存于 `.credentials.json`，`CLAUDE_CONFIG_DIR` 会改变认证目�
 R2 重点：setsid、double-fork、忽略 TERM、父先退、持管道、代理派生、快速 fork/exit、外层 runner 消失、INT/TERM/HUP、期限及 unrelated sentinel；检查 unit/cgroup 为空和 sockets/代理收束。R3 重点：断线但 guest 期限有效、停止请求丢回复不重跑、两任务不互相误杀、只读认证夹具拒写、无 delegate/MCP/任意 Bash 能力。不会把 Mac 的原红测试改绿或跳过来冒充原生修复。
 下一具体安装请求须先列出 runtime/镜像版本与摘要、下载来源、专用临时路径、磁盘/内存/CPU 范围、初始化内容和删除方式；本提案批准不包含安装。真实认证/Claude 请求、两宿主验收和 Git/远端交付继续分别授权。原 Checkpoint 1 未通过，Task 3 尚未开始。
 
-当前 R1 已同步，R2/R3 的候选基础实现分别通过 14/11 项免费测试；尚未实现 VM/SSH 调用及实际 unit 启动，没有 Linux 内核或 guest 验收。实际 manager 过早回收 unit 时当前实现失败关闭，不推断成功；权威结束事实保留须在真实 manager 运行片验证。候选使用的 `--expand-environment=no` 需要 systemd >=254，仍须验证实际解析/属性。具体依赖预览见[记录](../verification/2026-10-09-claude-review-vm-preflight.md)。
+当前 R1 已同步，R2/R3 的候选基础实现分别通过 14/11 项免费测试；尚未实现 VM/SSH 调用及实际 unit 启动，没有 Linux 内核或 guest 验收。实际 manager 过早回收 unit 时当前实现失败关闭，不推断成功；权威结束事实保留须在真实 manager 运行片验证。候选使用的 `--expand-environment=no` 需要 systemd >=254，仍须验证实际解析/属性。具体依赖预览见历史记录（`docs/verification/2026-10-09-claude-review-vm-preflight.md`，留存于 Git 历史）。
 
-后续实际实施：用户“继续 快速推进啊”批准固定临时 VM 安装及无模型验证；Lima/Debian/Node/srt 摘要与实际版本已核实，Linux 15 项、实际 SSH 2 项通过，原生 Mac 失败保留。已增加实际 service 启动、可信 ExecStopPost 结束事实保留、Linux `/sys`/`/run` 掩蔽和 arm64 bind/listen seccomp 禁止；此前“没有实际 unit/VM”的段落是当时状态。公共入口与产品化 VM/SSH 控制仍未接入，原版 CLI/认证/live 均未知，gate 待评审。见[当前实际记录](../verification/2026-10-09-claude-review-linux.md)。
+后续实际实施：用户“继续 快速推进啊”批准固定临时 VM 安装及无模型验证；Lima/Debian/Node/srt 摘要与实际版本已核实，Linux 15 项、实际 SSH 2 项通过，原生 Mac 失败保留。已增加实际 service 启动、可信 ExecStopPost 结束事实保留、Linux `/sys`/`/run` 掩蔽和 arm64 bind/listen seccomp 禁止；此前“没有实际 unit/VM”的段落是当时状态。公共入口与产品化 VM/SSH 控制仍未接入，原版 CLI/认证/live 均未知，gate 待评审。见历史记录（`docs/verification/2026-10-09-claude-review-linux.md`，留存于 Git 历史）。

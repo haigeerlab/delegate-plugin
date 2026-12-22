@@ -1,6 +1,6 @@
 # delegate 的设计与边界
 
-简体中文 | [English](docs/en/DESIGN.md)
+> **导航提示**：现行完整真源已拆分收敛至 [PRD](docs/PRD.md)、[架构说明](docs/ARCHITECTURE.md)、[术语与字典](docs/GLOSSARY.md)、[状态机与流转](docs/FLOWS-AND-STATES.md) 与 [ADR 索引](docs/decisions/README.md)；本页保留轻量导读与边界摘要。
 
 将明确范围的只读审查交给 Codex、Claude Code 或 Antigravity（AGY）CLI，将已定方案的通用执行交给 Codex 或 AGY；Claude Code / Codex / AGY 三宿主使用同一源入口，只带回最终答复。主会话负责需求澄清、取舍、授权与验收。独立运行减少主会话携带过程日志的体量，但不保证总 token 或费用降低。
 

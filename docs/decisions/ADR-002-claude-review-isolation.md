@@ -1,10 +1,8 @@
 # ADR-002：Claude 只读审查使用 CLI、快照和整个进程隔离
 
-简体中文 | [English](../en/decisions/ADR-002-claude-review-isolation.md)
+> **Status: Superseded by [ADR-005](ADR-005-native-cli-sandbox-and-retire-srt.md)**（`v0.21.0`，PR `#105`/`#106`）：本 ADR 中的 `srt` / `launchd` 重隔离层已撤除，Claude Code 审查已回归原版 CLI 原生只读边界（`--safe-mode` + 禁止写工具 + 进程组有界执行），并支持三后端（Codex / Claude Code / AGY）。以下保留历史设计全文。
 
-> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：本 ADR 中的 `srt` / `launchd` 重隔离层已于 `v0.21.0` 撤除，Claude Code 审查已回归原版 CLI 原生只读边界（`--safe-mode` + 禁止写工具 + 进程组有界执行），并支持三后端（Codex / Claude Code / AGY）。以下保留历史设计全文。
-
-当前 Mac 本机进程机制见 [ADR-004](ADR-004-native-mac-review.md)；以下保存最初设计和之后 Linux 修订的背景，不推断旧支持声明。
+当时 Mac 本机进程机制见 [ADR-004](ADR-004-native-mac-review.md)；以下保存最初设计和之后 Linux 修订的背景，不推断旧支持声明。
 
 状态：Accepted（设计取舍；尚未实施或验收）。日期：2026-10-09。
 批准来源：用户在本轮审阅设计、实现计划及三项推荐后回复“继续”。批准对象是 CLI、显式后端、快照、整个进程隔离、Claude 首版拒绝 effort、macOS 首验；不包含安装、live、委托或 Git/外部交付。
@@ -31,4 +29,4 @@ srt 为 Claude 后端的可选运行依赖，用于包围整个进程，源项�
 [CLI](https://code.claude.com/docs/en/cli-reference)、[Bash 沙箱](https://code.claude.com/docs/en/sandboxing)、[Hook](https://code.claude.com/docs/en/hooks)、[模型配置](https://code.claude.com/docs/en/model-config)及[官方 srt](https://github.com/anthropics/sandbox-runtime)为 2026-10-09 调研依据。
 [SDK 页面](https://code.claude.com/docs/en/agent-sdk/overview)限制第三方产品提供 claude.ai 登录/额度，而[帮助中心](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)说明 SDK、`claude -p` 和第三方使用仍可计入订阅限制；[凭据边界](https://code.claude.com/docs/en/legal-and-compliance)区分原版 CLI 用户自行登录与第三方凭据中介。这里不推导无限或固定额度权益，也不绕过官方认证流程。
 设计阶段本机 srt 缺失；随后经用户单独批准临时安装 0.0.79。实际 macOS 权限/策略套 13 项通过，但独立会话辅助进程的超时、取消和父先退清理三项失败。默认工具沙箱的嵌套拒绝已通过沙箱外临时探针区分；严格进程寿命边界和 Claude 实际兼容性仍未验证。
-首个 gate 未通过，未接入产品入口。用户随后批准 ADR-003 专用 VM 修订及免费实现测试；本 ADR 的 macOS 原生首验部分由该决定替代，CLI/快照/严格权限取舍仍有效。运行时安装、guest 认证和真实验收未获该批准或完成。见[实际证据](../verification/2026-10-09-claude-review.md)及[任务记录](../../tasks/claude-review/todo.md)，不能将 Accepted 当作验收完成。
+首个 gate 未通过，未接入产品入口。用户随后批准 ADR-003 专用 VM 修订及免费实现测试；本 ADR 的 macOS 原生首验部分由该决定替代，CLI/快照/严格权限取舍仍有效。运行时安装、guest 认证和真实验收未获该批准或完成。见历史实际证据（`docs/verification/2026-10-09-claude-review.md`）及任务记录（`tasks/claude-review/todo.md`）（均已随文档标准化清理，留存于 Git 历史），不能将 Accepted 当作验收完成。

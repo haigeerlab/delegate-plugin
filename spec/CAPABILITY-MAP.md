@@ -1,8 +1,6 @@
 # 能力图：delegate
 
-简体中文 | [English](../docs/en/capability-map.md)
-
-> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：已精简常驻 Skill（保留 3 个核心 Skill）并撤除 `SessionStart` 冷启动探测、`srt`/`launchd` 重隔离层与 `--check`（`run_check`），三后端（Codex / Claude Code / AGY）均回归 CLI 原生只读/受限工作区沙箱。以下能力表保留各模块历史演进记录。
+> **状态更新（`v0.21.0`，PR `#105`/`#106`）**：已精简常驻 Skill（保留核心 Skill）并撤除 `SessionStart` 冷启动探测、`srt`/`launchd` 重隔离层与 `--check`（`run_check`），三后端（Codex / Claude Code / AGY）均回归 CLI 原生只读/受限工作区沙箱。已退役规格 `run-check` 与 `release-prepare` 已随文档标准化清理（历史留存于 Git）。以下能力表保留各模块历史演进记录。
 
 ## 目标
 
@@ -10,7 +8,7 @@
 
 2026-10-09 已确认可选 Claude Code 只读审查后端，见 [claude-review](claude-review.md)。review/run、快捷范围与无模型预览已随 v0.5.0 发布，两宿主安装已核对。两方向真实审查已有成功记录，模块已按分层标准完成验收；主动模型越界和完整异常场景仍未验证，详见[版本说明](../docs/releases/v0.5.0.md)。
 
-2026-10-08 按已确认的项目接入范围规范化文件布局。历史原文见 [归档索引](../docs/archive/pre-spec-guard/README.md)。本次确认不追认早期模块的人工审批。
+2026-10-08 按已确认的项目接入范围规范化文件布局。早期历史原文与验证记录已随文档标准化清理（完整留存于 Git 历史）。本次确认不追认早期模块的人工审批。
 
 ## 模块
 

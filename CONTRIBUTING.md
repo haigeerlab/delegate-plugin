@@ -35,7 +35,7 @@ claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 
 ## 项目 AI 与流程约定
 
-开发前阅读 [开发流程与 AI 约定](docs/development-workflow.md)。Codex 使用项目 `AGENTS.md`，Claude Code 使用项目 `CLAUDE.md`；当前中文规格统一放在 `spec/`，模块计划/任务放在 `tasks/<id>/`。历史原文见 [归档索引](docs/archive/pre-spec-guard/README.md)，不能重新作为活动任务执行。
+开发前阅读 [开发流程与 AI 约定](docs/development-workflow.md)。Codex 使用项目 `AGENTS.md`，Claude Code 使用项目 `CLAUDE.md`；仓内深度 L1 文档、ADR 与活跃 `spec/<id>.md` 统一使用简体中文，历史 `tasks/` 与早期归档已随文档标准化清理（完整历史留存于 Git）。
 
 ## 修改与验证
 
@@ -47,7 +47,7 @@ claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 /bin/bash scripts/validate.sh
 ```
 
-总入口检查 JSON/Python/Bash 语法、可执行位、清单必填字段、Skill frontmatter、Bash 3.2 兼容、判决器自检、已注册的 3 个 shell 产品套和 28 个循环注册的 Python 回归套，以及仓库脚本与清单一致性回归。v0.21.0 已通过 `scripts/validate.sh` 离线全量验证（历史基线：v0.15.0 为 608 项 Python、53 项 shell 和 19 项 eval；v0.14.0 为 595 项……v0.5.0 为 157 项 Python）；实际 OS/宿主/live 证据另列。v0.4.0 的 52 条产品断言和 17 个 Python 回归仅是历史基线；免费总入口不调用模型；doctor 的四个规则检查通过 run_doctor 显式使用本套受控 CLI、合成登录状态和临时日志，不继承外层安装/认证判据。[本轮实际验证](docs/verification/2026-10-08-f8-applied.md)在无外层 Codex 环境通过整个总套，且无 CLI/外层拒绝登录两种场景的探测套各 19 条通过。
+总入口检查 JSON/Python/Bash 语法、可执行位、清单必填字段、Skill frontmatter、Bash 3.2 兼容、判决器自检、已注册的 3 个 shell 产品套和 28 个循环注册的 Python 回归套，以及仓库脚本与清单一致性回归。v0.21.0 已通过 `scripts/validate.sh` 离线全量验证（历史基线：v0.15.0 为 608 项 Python、53 项 shell 和 19 项 eval；v0.14.0 为 595 项……v0.5.0 为 157 项 Python）；实际 OS/宿主/live 证据另列。v0.4.0 的 52 条产品断言和 17 个 Python 回归仅是历史基线；免费总入口不调用模型；doctor 的四个规则检查通过 run_doctor 显式使用本套受控 CLI、合成登录状态和临时日志，不继承外层安装/认证判据（早期 F8 实测记录已留存于 Git 历史）。
 
 文件语法发现仅排除根目录 `.git` 和已忽略的本机私有 `.agent/acceptance` 验收产物，避免把 0600 安装备份当作可执行源码；不忽略其他 `.agent` 文件、相似目录名或产品源码。私有证据按相应批次另行核对，产品套全部保留。发现规则回归为 `python3 -B scripts/tests/test-validation-discovery.py`，使用隔离夹具，不调用模型。
 
@@ -78,55 +78,20 @@ eval 显式用 `--plugin-dir` 加载源码；退出 0=PASS、1=FAIL、2=NORUN。
 
 保持 Bash 3.2 兼容：变量用 `${VAR}`，空数组用 `${ARR[@]+"${ARR[@]}"}` 守卫，不使用 `cmd | grep -q`。测试入口用 `/bin/bash`，避免 zsh 重定向行为影响结果。
 
-## 双语文档维护
+## 文档语言边界
 
-- `README.md` 和根目录设计/规格保持中文；`README.en.md`、`CONTRIBUTING.en.md` 和 `docs/en/` 提供英文对应页。
-- 先修正中文事实和阅读路径，再同步英文。两版表达可以适应读者，但参数、默认值、退出状态、权限、失败语义和验证范围必须一致。
-- 当前维护文档保留双向语言切换；英文导航默认链接英文对应页。源码和历史资料若只有中文或原始语言，应明确说明。
-- 文档中的任务示例可以翻译，命令名、选项、环境变量、路径和需要精确匹配的诊断/判决字符串保持原样。
-- 历史资料保留原事实和勾选状态，用归档说明指向当前合同；不要把旧设计重写成已经实现的新行为。
-
-修改文档后检查文件链接、章节锚点和代码块，执行 `git diff --check`。双语覆盖表在 [文档索引](docs/README.md)。
+- 对外门面保留双语：`README.md` / `README.en.md`、`CONTRIBUTING.md` / `CONTRIBUTING.en.md`、`SECURITY.md` / `SECURITY.en.md`。
+- 仓内深度文档（`docs/PRD.md`、`docs/ARCHITECTURE.md`、`docs/GLOSSARY.md`、`docs/FLOWS-AND-STATES.md`、`docs/decisions/`、`docs/user-guide.md`、`docs/development-workflow.md` 与活跃 `spec/`）统一**单语简体中文**，不再维护双份 Spec 镜像。
+- 文档中的参数、默认值、退出状态、权限、失败语义和诊断码须与源码及 `plugins/delegate/interface.json` 保持一致。
+- 修改文档后检查文件链接、章节锚点和代码块，执行 `git diff --check`。文档索引见 [docs/README.md](docs/README.md)。
 
 ## 发版
 
-> **现行发版入口（v0.21.0 起）**：插件发版已统一走 `autopilot solo-release`（由 `autopilot-hub` 统一编排版本递增、Tag、Release 与多宿主更新）。以下旧 `scripts/release-prepare.sh` 流程即将退役，仅作历史参考。
+> **现行发版入口（v0.21.0 起）**：插件发版统一走 `autopilot solo-release`（由 `autopilot-hub` 统一编排版本递增、附注 Tag、Release 与三宿主安装验证）。历史 `scripts/release-prepare.sh` 流程已退役（完整历史留存于 Git）。
 
-发版准备旧由 `scripts/release-prepare.sh` 做到「只差你点头」：在本地新的发版分支上提交一次，不推送、不开 PR、不打标签、不动本机安装。合同见 [release-prepare 规格](spec/release-prepare.md)。
-
-**1. 先写待发行说明。** 平时每个改动在 `docs/releases/unreleased.md` 和英文页的「已归入……」那段之后追加内容。发版前这两份要有：
-
-```text
-<!-- release-title: 本次发版的标题 -->
-
-（可选导语）
-
-## 本次的变更小节（一个或多个）
-
-## 影响面
-
-## 验证与已知限制
-```
-
-英文页对应 `## Impact` 和 `## Validation and known limitations`。标题行、至少一个变更小节、这两个小节缺一项，脚本报 `release_notes_incomplete` 停下。起因、影响面、验证与限制这些文字由人或调用它的会话写，脚本只搬运。
-
-**2. 预演，再准备。** 先 `git fetch`，在与 `origin/main` 一致的干净工作区运行：
-
-```bash
-/bin/bash scripts/release-prepare.sh 0.11.0 --check
-```
-
-```bash
-/bin/bash scripts/release-prepare.sh 0.11.0
-```
-
-`--check` 只检查、不写任何东西。正式运行会切出 `release/v<版本>`，改版本号、生成中英文发行说明、收回待发行说明、更新 README／文档索引／本指南里的当前发行链接与发布验证数字，跑完总验证、两项 `claude plugin validate`、`git diff --check` 和 spec-guard 的 `verify-artifacts` 后提交一次。总验证在 8 核本机约 2 分钟（回归套件并行跑），在 Claude Code 里请用后台方式运行。
-
-**3. 看输出。** 标准输出是一份 JSON（`schema` 为 `delegate.release-prepare/v1`）：退出 0 且 `status` 为 `ready` 才算备好；否则看 `reason`（固定诊断码）和 `checks` 里哪一项、退出码多少。检查失败时脚本会删除本次新建的发版分支、回到原分支，不留提交；同一版本重跑会复用已有的发版提交，分支被别人改过则报 `release_branch_conflict`。
-
-**4. 人来做的七步。** JSON 的 `human_steps` 逐条给出命令和原因：推送并开 PR、合并、在合并提交上打附注标签、`gh release create --verify-tag`、Claude Code 侧升级、Codex 侧改 `ref` 并升级、重开会话与 ⌘Q。delegate 是流水线自己用的插件，这七步都要用户同意。
-
-脚本按固定措辞找要改的句子（`scripts/release_prepare.py` 的 `anchors()`）。改 README、文档索引或本指南里的当前发行、发布验证句子时，同步改那张锚点表和 `scripts/tests/test-release-prepare.py`；措辞对不上时脚本报 `release_docs_anchor_missing` 停下，不会猜着改。
+1. 先在 `docs/releases/unreleased.md` 补充待发行说明（`CHANGELOG.md` 只追加不重写旧记录）。
+2. 通过 `autopilot-hub` 提供的 `plugins/autopilot/scripts/cli.py solo-release --repo . --version <X.Y.Z> --json` 预览，确认后加 `--execute` 与 `--confirm-file` 执行。
+3. 发版完成后确认 `docs/releases/v<版本>.md` 存在（CI `release-tag.yml` 读取该文件生成 Release 说明）。
 
 ## 提交 Pull Request
 
