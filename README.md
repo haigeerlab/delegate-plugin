@@ -4,7 +4,7 @@
 
 **把定好范围的代码审查或已定方案的执行任务交给另一家执行器（Codex、Claude Code 或 Antigravity / AGY），返回可核对的审查报告与 Git 改动证据。** 只读审查支持三后端互调（`--backend auto` 优先选异厂商），通用执行支持 Codex 与 AGY；主会话始终掌握方案判断与最终验收，过程日志留在本机。
 
-- 仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.24.0](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.24.0) · [用户与排障手册](docs/user-guide.md) · [文档索引](docs/README.md)
+- 仓库：[haigeerlab/delegate-plugin](https://github.com/haigeerlab/delegate-plugin) · 当前发行：[v0.24.1](https://github.com/haigeerlab/delegate-plugin/releases/tag/v0.24.1) · [用户与排障手册](docs/user-guide.md) · [文档索引](docs/README.md)
 
 ## 使用场景与边界
 
@@ -37,7 +37,7 @@
 
 | Claude Code | Codex | Antigravity（AGY） |
 |---|---|---|
-| `claude plugin marketplace add haigeerlab/delegate-plugin` | `codex plugin marketplace add haigeerlab/delegate-plugin --ref v0.24.0` | `agy plugin install <本地克隆>/plugins/delegate` |
+| `claude plugin marketplace add haigeerlab/delegate-plugin` | `codex plugin marketplace add haigeerlab/delegate-plugin --ref v0.24.1` | `agy plugin install <本地克隆>/plugins/delegate` |
 | `claude plugin install delegate@delegate-marketplace` | `codex plugin add delegate@delegate-marketplace` | 或链接／复制到 `~/.gemini/config/plugins/delegate` |
 | 使用 `/delegate:review`、`/delegate:run`、`/delegate:doctor`、`/delegate:help` | 对应转换 skill：`source-command-review\|run\|doctor\|help` | 常驻暴露 `delegate-review` 与 `delegate-run` |
 
