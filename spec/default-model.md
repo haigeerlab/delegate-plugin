@@ -30,12 +30,15 @@
   ```json
   {
     "schema": "delegate.config/v1",
+    "review_backend": "agy",
     "defaults": {
       "codex": {"model": "gpt-6.2-sol", "effort": "high"},
       "claude-code": {"model": "claude-opus-5-5"}
     }
   }
   ```
+
+  接口 1.14 增加可选顶层 `review_backend` 取 `codex`、`claude-code` 或 `agy`。仅 review 在未显式提供 `--backend` 时使用；未配置沿用 Codex。显式 `--backend`（含 `auto`）优先，失败时不切换后端；run、doctor 的后端选择与既有 `auto` 选择规则保持原样。三宿主共享用户级配置，非法值按 `invalid_schema` 拒绝。
 
   `schema` 必填且等于 `delegate.config/v1`；`defaults` 必填；每个后端和每个字段都可省略，省略即该项走宿主默认。`effort` 取值同 `--effort`（`none|minimal|low|medium|high|xhigh`）。文件须是普通文件（不跟随软链接）、不超过 64 KiB、UTF-8。文件不存在 = 没有配置，不算错误。
 - **E3 错误输出。** 配置错误只打一行到 stderr：`delegate: invalid config <路径>: <固定原因码>[ at <字段路径>]`，字段路径指到出错的键（例如 `defaults.claude-code.effort`），整份文件的问题（读不了、不是 JSON 等）不带；只写键名，不写值。这一行以 `delegate: invalid config` 开头，和参数错误、执行器故障区分得开，module-crew、autopilot 等调用方可以原样转给用户（ecosystem-lead #23282 提醒）。原因码取 `operation_not_permitted`（`EPERM`，常见于宿主沙箱禁止读取 `~/.config/delegate/config.json`）、`unreadable`、`not_regular_file`、`too_large`、`invalid_json`、`invalid_schema`、`unknown_key`、`invalid_model`、`model_belongs_to_other_backend`、`invalid_effort`、`effort_not_supported`；不回显文件内容。

@@ -10,7 +10,7 @@ allowed-tools: Bash
 /bin/bash "${CLAUDE_PLUGIN_ROOT}/scripts/delegate-exec.sh" review [选项] -- "<任务>"
 ```
 
-原样传递明确参数，任务作为完整参数并安全引用；Bash timeout 设为 600000。`--backend` 默认 codex，支持 `codex`、`claude-code`、`agy` 与 `auto`（配合 `--author-host` 优先异厂商），与主会话宿主无关。不能混用模型/专属参数或在失败时换后端。三个后端的 review 都只读，`--write` 明确拒绝，不自动转换为修复。
+原样传递明确参数，任务作为完整参数并安全引用；Bash timeout 设为 600000。省略 `--backend` 时采用用户级 `review_backend`（未配置为 codex），不要擅自补默认参数；支持 `codex`、`claude-code`、`agy` 与 `auto`（配合 `--author-host` 优先异厂商），与主会话宿主无关。不能混用模型/专属参数或在失败时换后端。三个后端的 review 都只读，`--write` 明确拒绝，不自动转换为修复。
 
 常用范围：`--paths <仓库根相对路径>` 可重复，`--exclude`、`--spec`、`--plan`、`--criterion` 可重复；模块加 `--module <名称>`。纯路径/模块默认读取 HEAD，排除未提交内容并展示工作区改动；需要工作区版本必须明确 `--changes staged|unstaged|working-tree`。只有 working-tree 可加 `--include-untracked`。`--repo` 可指定目标 Git 工作区。
 

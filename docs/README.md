@@ -17,7 +17,7 @@
 
 - [PRD.md](PRD.md) — 产品定位、边界、三宿主/三后端能力矩阵与用户旅程
 - [ARCHITECTURE.md](ARCHITECTURE.md) — 模块分层、原生只读边界、临时信任、进程组清理与存储边界
-- [GLOSSARY.md](GLOSSARY.md) — 术语、接口枚举（`interface.json` `1.13`）、退出码、环境变量与诊断码唯一字典
+- [GLOSSARY.md](GLOSSARY.md) — 术语、接口枚举（`interface.json` `1.14`）、退出码、环境变量与诊断码唯一字典
 - [FLOWS-AND-STATES.md](FLOWS-AND-STATES.md) — `review`、`run`（续跑与超时清理）及 `doctor` 状态机与流转
 - [decisions/README.md](decisions/README.md) — 架构决策记录（ADR-001 至 ADR-006）
 
@@ -26,7 +26,7 @@
 - [user-guide.md](user-guide.md) — 进阶参数、两轮复审协议、写模式信任与 20 条故障排查
 - [development-workflow.md](development-workflow.md) — 开发流程、本地校验与 AI 约定
 - [DESIGN.md](../DESIGN.md) — 轻量导读指针与历史设计摘要
-- [releases/v0.22.2.md](releases/v0.22.2.md) — 当前发行说明（后续变化见 [releases/unreleased.md](releases/unreleased.md)；历史版本说明均保留在 `docs/releases/` 与 `docs/en/releases/` 以兼容 CI 与历史 `CHANGELOG.md`）
+- [releases/v0.23.0.md](releases/v0.23.0.md) — 当前发行说明（后续变化见 [releases/unreleased.md](releases/unreleased.md)；历史版本说明均保留在 `docs/releases/` 与 `docs/en/releases/` 以兼容 CI 与历史 `CHANGELOG.md`）
 
 ## L3 活跃规划与模块合同（`spec/`）
 
