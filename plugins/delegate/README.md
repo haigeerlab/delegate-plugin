@@ -149,7 +149,7 @@ tests/                           离线桩测试与回归
 | `limitations` | 限制说明 |
 
 其他字段属于诊断信息，可能变化。只有 `execution_status=completed` 且 `review_outcome` 为 `findings` 或 `no_findings_in_scope` 才算有结论；`no_findings_in_scope` 不等于没有缺陷。报告是第三方参考意见，不是用户批准；引用时注明 delegate、后端与指纹。复算 `scope.fingerprint` 时：只证明审查看到的补丁就是 `paths` 从 `from` 到 `to` 的这些变化，PR 里有没有审查没看到的文件要自己对比 `paths`；指纹一致不等于有结论，更不等于可以合并；遇到不认识的 `algorithm` 按无法复算处理。读 `severity` 时：缺这个字段（0.9.0 及以前的报告）或值不认识，一律按 `blocking`；只在有结论时才看；`unverified` 非空的阻断发现是审查者拿不准、按判据从严标的；严重程度是模型的判断，没有阻断发现也不等于可以合并。复审时本轮的阻断集合 = `recheck.items` 里 `unresolved` 的 + `findings` 里按 `blocking` 处理的，只在有结论时才看；要核对复审的是修正后的补丁，比较 `recheck.previous_fingerprint` 和本轮 `scope.fingerprint`；快照复审没有补丁、指纹每轮相同，改为比较两轮报告 `scope.files` 里的 sha256。
-- **默认模型（接口 1.8 起）**：顶层 `defaults` 声明配置文件位置、`delegate.config/v1` 和来源取值；审查报告新增稳定字段 `model_source`，结果文件新增 `modelSource`、`effortSource`。`requested_model` 现在是 delegate 实际传给后端的模型（点名或配置；宿主默认时为 `null`）。见上文「默认模型配置」与[规格](../../spec/default-model.md)。
+- **默认模型与审查后端（接口 1.8 起，1.14 增审查后端）**：顶层 `defaults` 声明配置文件位置、`delegate.config/v1` 和来源取值；接口 1.14 的 `defaults.reviewBackendKey` 声明可选 `review_backend` 配置键；审查报告新增稳定字段 `model_source`，结果文件新增 `modelSource`、`effortSource`。`requested_model` 现在是 delegate 实际传给后端的模型（点名或配置；宿主默认时为 `null`）。见上文「默认模型配置」与[规格](../../spec/default-model.md)。
 
 ## 反馈与许可
 

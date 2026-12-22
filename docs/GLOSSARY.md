@@ -13,6 +13,7 @@
 | `claude-code` | `anthropic` | 是 | 否 | `defaults.claude-code.{model}`（无 `effort`） |
 | `agy` | `google` | 是 | 是 | `defaults.agy.{model, effort}` |
 
+- 用户级 `review_backend`（接口 `defaults.reviewBackendKey`，1.14 起）：`codex` \| `claude-code` \| `agy`，仅在 review 省略显式 `--backend` 时生效；未配置为 `codex`。
 - `codex` 合法 `effort`：`none` \| `minimal` \| `low` \| `medium` \| `high` \| `xhigh`
 - `agy` 合法 `effort`：`low` \| `medium` \| `high` \| `xhigh` \| `max`
 - 模型/推理来源标记（`model_source` / `modelSource` / `effortSource`）：`explicit` \| `config` \| `host_default` \| `resumed`

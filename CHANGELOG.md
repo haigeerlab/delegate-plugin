@@ -179,7 +179,8 @@
 
 - 历史版本，远端没有对应标签。见[中文说明](docs/releases/v0.3.1.md)、[English](docs/en/releases/v0.3.1.md)。
 
-[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.2...HEAD
+[Unreleased]: https://github.com/haigeerlab/delegate-plugin/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.2...v0.23.0
 [0.22.2]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/haigeerlab/delegate-plugin/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/haigeerlab/delegate-plugin/compare/v0.21.2...v0.22.0
